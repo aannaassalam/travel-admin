@@ -51,6 +51,8 @@ export const PERMISSION_GROUPS = [
     perm("customers:export")
   ]),
   group("payments", [perm("payments:read")]),
+  // Recruitment (JOBS.md): its own group, so a recruiter-facing team can run it alone.
+  group("jobs", [perm("jobs:read"), perm("jobs:write"), perm("jobs:delete")]),
   group("content", [perm("content:read"), perm("content:write"), perm("content:delete")]),
   group("notifications", [
     perm("notifications:read"),
@@ -102,13 +104,24 @@ export const ROUTE_PERMISSIONS: Record<string, Permission | null> = {
   "/e-visa/countries/[id]": "inventory:read",
   "/e-visa/types": "inventory:read",
   // Transfers: rides are bookings; the fleet (drivers, vehicles, categories,
-  // places) is inventory. No permissions of their own.
+  // places, and the set-up checklist about them) is inventory. No permissions of their own.
   "/transfers": "orders:read",
   "/transfers/rides/[id]": "orders:read",
   "/transfers/drivers": "inventory:read",
   "/transfers/vehicles": "inventory:read",
   "/transfers/categories": "inventory:read",
   "/transfers/places": "inventory:read",
+  "/transfers/setup": "inventory:read",
+  // Recruitment: every page is jobs:read (the print pages too).
+  "/recruitment/postings": "jobs:read",
+  "/recruitment/postings/[id]": "jobs:read",
+  "/recruitment/candidates": "jobs:read",
+  "/recruitment/candidates/[id]": "jobs:read",
+  "/recruitment/recruiters": "jobs:read",
+  "/recruitment/stats": "jobs:read",
+  "/recruitment/catalogue": "jobs:read",
+  "/recruitment/reports/posting/[id]": "jobs:read",
+  "/recruitment/reports/company/[id]": "jobs:read",
   "/customers": "customers:read",
   "/customers/[id]": "customers:read",
   "/payments": "payments:read",

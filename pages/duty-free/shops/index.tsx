@@ -1,4 +1,3 @@
-import { refId } from "@/api/functions/admin.api";
 import {
   deleteShop,
   listDutyFree,
@@ -9,6 +8,7 @@ import {
 } from "@/api/functions/dutyFree.api";
 import DeleteButton from "@/components/DeleteButton";
 import AssetImage from "@/components/Form/AssetImage";
+import ProcessingFeeCell from "@/components/Inventory/ProcessingFeeCell";
 import { OptionSelect } from "@/components/Form/OptionSelect";
 import AdminLayout from "@/components/Layout/AdminLayout";
 import Pager, { usePaged } from "@/components/Pager";
@@ -74,10 +74,11 @@ export default function DutyFreeShopsPage() {
     queryFn: () => listDutyFree("categories"),
     staleTime: 60 * 1000
   });
-  const categoryName = (c: unknown) =>
-    typeof c === "object" && c
-      ? lz((c as { name?: unknown }).name)
-      : lz(categories?.items.find((x) => x.id === refId(c))?.name);
+  const categoryNames = (ids: string[] = []) =>
+    ids
+      .map((id) => lz(categories?.items.find((x) => x.id === id)?.name))
+      .filter(Boolean)
+      .join(", ");
   const { rows, pager } = usePaged(data?.items ?? [], `${term}|${category}|${status}`);
   const filtered = Boolean(term || category || status);
 
@@ -101,7 +102,7 @@ export default function DutyFreeShopsPage() {
       })
   });
 
-  const columns = canWrite ? 7 : 6;
+  const columns = canWrite ? 8 : 7;
 
   return (
     <AdminLayout title={t("nav.dutyFree.shops")} description={t("df.shops.description")}>
@@ -151,6 +152,7 @@ export default function DutyFreeShopsPage() {
                   <TableHead>{t("df.shops.col.category")}</TableHead>
                   <TableHead>{t("common.city")}</TableHead>
                   <TableHead className="text-end">{t("df.shops.col.products")}</TableHead>
+                  <TableHead className="text-end">{t("inv.processingFee")}</TableHead>
                   <TableHead>{t("common.status")}</TableHead>
                   <TableHead>{t("common.updated")}</TableHead>
                   {canWrite ? <TableHead className="text-end">{t("common.actions")}</TableHead> : null}
@@ -200,7 +202,7 @@ export default function DutyFreeShopsPage() {
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell>{categoryName(s.category) || "—"}</TableCell>
+                      <TableCell className="whitespace-normal">{categoryNames(s.categories) || "—"}</TableCell>
                       <TableCell>{s.city || "—"}</TableCell>
                       <TableCell className="text-end tabular-nums">
                         {/* A shop with nothing to sell cannot be published: worth seeing in red. */}
@@ -208,6 +210,7 @@ export default function DutyFreeShopsPage() {
                           {s.productCount ?? "—"}
                         </span>
                       </TableCell>
+                      <ProcessingFeeCell fee={s.processingFee} />
                       <TableCell>
                         <StatusBadge value={s.status} />
                       </TableCell>

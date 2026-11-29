@@ -1,4 +1,4 @@
-import { listLocations, refId } from "@/api/functions/admin.api";
+import { listLocations } from "@/api/functions/admin.api";
 import {
   deleteShop,
   getShop,
@@ -19,6 +19,7 @@ import { message } from "@/components/Transfers/transfers.lib";
 import { STATUS_DONE, StatusActions, StatusBadge } from "@/components/VehicleSales/shared";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useLeaveGuard, useUnsaved } from "@/hooks/useUnsaved";
@@ -56,7 +57,9 @@ function ShopForm() {
   const [images, setImages] = useState<string[]>([]);
   // Charged once per shop in an order, whatever the products (the delivery fee is apart).
   const [processingFee, setProcessingFee] = useState<Record<string, string>>({});
-  const [form, setForm] = useState({ category: "", city: "", address: "", phone: "" });
+  const [form, setForm] = useState({ city: "", address: "", phone: "" });
+  // One or more: the shop's products are listed under each (2026-11-27).
+  const [shopCategories, setShopCategories] = useState<string[]>([]);
   // A product's video on its way: the page waits for it (see VideoField's onBusy).
   const [videoBusy, setVideoBusy] = useState(false);
 
@@ -90,8 +93,8 @@ function ShopForm() {
     setDescription(toLocalized(shop.description));
     setImages(shop.images ?? []);
     setProcessingFee(moneyToForm(shop.processingFee));
+    setShopCategories(shop.categories ?? []);
     setForm({
-      category: refId(shop.category),
       city: shop.city ?? "",
       address: shop.address ?? "",
       phone: shop.phone ?? ""
@@ -103,6 +106,11 @@ function ShopForm() {
     setForm((f) => ({ ...f, [k]: v }));
     setDirty(true);
   };
+  // As a parking's vehicle types: one tick box per category.
+  const toggleCategory = (categoryId: string, on: boolean) => {
+    setShopCategories((cs) => (on ? [...cs, categoryId] : cs.filter((x) => x !== categoryId)));
+    setDirty(true);
+  };
   const onError = (e: unknown) => toast.error(message(e, t("inv.restaurant.saveFailed")));
 
   const { mutate: save, isPending } = useMutation({
@@ -111,7 +119,7 @@ function ShopForm() {
       const saved = await saveShop(isNew ? undefined : id, {
         name,
         description,
-        category: form.category,
+        categories: shopCategories,
         city: form.city,
         address: form.address.trim(),
         phone: form.phone.trim(),
@@ -169,9 +177,9 @@ function ShopForm() {
   }
 
   const places = (locations?.items ?? []).filter((l) => l.isActive);
-  // Switched-off categories are not offered, except the one already chosen.
+  // Switched-off categories are not offered, except those already ticked.
   const categoryOptions = (categories?.items ?? []).filter(
-    (c) => c.isActive || c.id === form.category
+    (c) => c.isActive || shopCategories.includes(c.id)
   );
   const blockers = shop?.publishBlockers ?? [];
 
@@ -197,7 +205,7 @@ function ShopForm() {
           {shop ? <StatusBadge value={shop.status} /> : null}
           {canWrite ? (
             <Button
-              disabled={isPending || videoBusy || !name.fr?.trim() || !form.city || !form.category}
+              disabled={isPending || videoBusy || !name.fr?.trim() || !form.city || !shopCategories.length}
               onClick={() => save()}
             >
               {isPending ? t("inv.restaurant.saving") : t("common.save")}
@@ -269,19 +277,26 @@ function ShopForm() {
                 {t("df.shop.editCategories")}
               </Link>
             </div>
-            <OptionSelect
-              disabled={!canWrite}
-              aria-label={t("df.shop.category")}
-              value={form.category}
-              onChange={(v) => set("category", v)}
-              placeholder={t("df.shop.chooseCategory")}
-              options={categoryOptions.map((c) => ({
-                value: c.id,
-                label: c.isActive ? lz(c.name) : `${lz(c.name)} (${t("vs.cat.off")})`
-              }))}
-            />
+            {categoryOptions.length ? (
+              <div role="group" aria-label={t("df.shop.category")} className="mt-1.5 grid gap-2 sm:grid-cols-2">
+                {categoryOptions.map((c) => (
+                  <label key={c.id} className="flex items-center gap-2 text-sm">
+                    <Checkbox
+                      disabled={!canWrite}
+                      checked={shopCategories.includes(c.id)}
+                      onCheckedChange={(v) => toggleCategory(c.id, v === true)}
+                    />
+                    {c.isActive ? lz(c.name) : `${lz(c.name)} (${t("vs.cat.off")})`}
+                  </label>
+                ))}
+              </div>
+            ) : null}
             <p className="mt-1 text-[11px] text-muted-foreground">
-              {categories && !categoryOptions.length ? t("df.shop.noCategories") : t("df.shop.categoryHint")}
+              {categories && !categoryOptions.length
+                ? t("df.shop.noCategories")
+                : shopCategories.length
+                  ? t("df.shop.categoryHint")
+                  : t("df.shop.chooseCategory")}
             </p>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">

@@ -22,6 +22,7 @@ import { cn } from "@/lib/utils";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Bell,
+  Briefcase,
   Building2,
   CalendarRange,
   CarFront,
@@ -121,6 +122,20 @@ export const NAV: NavItem[] = [
       { href: "/e-visa/types", key: "nav.evisa.types" }
     ]
   },
+  // Recruitment (JOBS.md): postings, candidates, recruiters, statistics and
+  // the lists. "/recruitment" itself is no page, as for E-Visa.
+  {
+    href: "/recruitment",
+    key: "nav.jobs",
+    icon: Briefcase,
+    children: [
+      { href: "/recruitment/postings", key: "nav.jobs.postings" },
+      { href: "/recruitment/candidates", key: "nav.jobs.candidates" },
+      { href: "/recruitment/recruiters", key: "nav.jobs.recruiters" },
+      { href: "/recruitment/stats", key: "nav.jobs.stats" },
+      { href: "/recruitment/catalogue", key: "nav.jobs.catalogue" }
+    ]
+  },
   // Rides with a driver, and the fleet that drives them. The rides board is
   // bookings work (orders:read); the fleet pages are inventory:read.
   {
@@ -132,7 +147,9 @@ export const NAV: NavItem[] = [
       { href: "/transfers/drivers", key: "nav.transfers.drivers" },
       { href: "/transfers/vehicles", key: "nav.transfers.vehicles" },
       { href: "/transfers/categories", key: "nav.transfers.categories" },
-      { href: "/transfers/places", key: "nav.transfers.places" }
+      { href: "/transfers/places", key: "nav.transfers.places" },
+      // Each city's readiness: what is still missing before rides can run.
+      { href: "/transfers/setup", key: "nav.transfers.setup" }
     ]
   },
   { href: "/customers", key: "nav.customers", icon: Users },

@@ -27,8 +27,8 @@ export interface DutyFreeShop {
   name: Localized;
   description: Localized;
   slug: string;
-  /** A category id, or the category filled in. */
-  category: string | DutyFreeCategory;
+  /** Category ids, one or more (2026-11-27); a shop from before lists its one category. */
+  categories: string[];
   city: string;
   address: string;
   phone?: string;

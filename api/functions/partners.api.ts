@@ -14,13 +14,36 @@ export interface Partner {
   sortOrder: number;
   /** Off: kept here, gone from the website and the app. */
   isActive: boolean;
+  /** Recruitment (JOBS.md): its CompanyType id, or the type filled in. */
+  companyType?: string | { id?: string; _id?: string; name?: Record<string, string> } | null;
+  /** Only these are offered to recruiters and in job posting forms. */
+  recruits?: boolean;
+  /** Off: a company kept for recruitment only, not in "Our partners". */
+  showOnHomepage?: boolean;
+  /** Office use only, never public. */
+  phone?: string;
+  email?: string;
+  address?: string;
   version: number;
   updatedAt: string;
 }
 
 export type PartnerInput = Partial<
-  Pick<Partner, "name" | "logo" | "website" | "sortOrder" | "isActive">
+  Pick<
+    Partner,
+    | "name"
+    | "logo"
+    | "website"
+    | "sortOrder"
+    | "isActive"
+    | "recruits"
+    | "showOnHomepage"
+    | "phone"
+    | "email"
+    | "address"
+  >
 > & {
+  companyType?: string | null;
   /** The version the form loaded: a colleague's change in between is a 409, not overwritten. */
   version?: number;
 };

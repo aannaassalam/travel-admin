@@ -9,7 +9,7 @@ import { OptionSelect } from "@/components/Form/OptionSelect";
 import AdminLayout from "@/components/Layout/AdminLayout";
 import Pager, { PAGE_SIZE, usePage } from "@/components/Pager";
 import QueryError from "@/components/QueryError";
-import SetupChecklist from "@/components/Transfers/SetupChecklist";
+import { SetupLink } from "@/components/Transfers/SetupChecklist";
 import {
   CitySelect,
   isOne,
@@ -122,8 +122,10 @@ export default function RidesBoardPage() {
       description={t("tr.rides.description")}
     >
       <div className="flex flex-col gap-4">
-        {/* The fleet is inventory: without it, no checklist rather than a 403. */}
-        {canReadFleet ? <SetupChecklist /> : null}
+        {/* The checklist has its own page (Transfers → Set-up); here, one line
+            to it while something is missing. The fleet is inventory: without
+            it, no line rather than a 403. */}
+        {canReadFleet ? <SetupLink /> : null}
         <div className="flex flex-wrap gap-1 border-b pb-2">
           {TABS.map(({ key, label: text }) => (
             <Link

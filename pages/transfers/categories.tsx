@@ -11,6 +11,7 @@ import AssetImage from "@/components/Form/AssetImage";
 import ImageUploader from "@/components/Form/ImageUploader";
 import LocalizedInput, { type Localized } from "@/components/Form/LocalizedInput";
 import MoneyInput, { formToMoney, moneyToForm } from "@/components/Form/MoneyInput";
+import ProcessingFeeCell from "@/components/Inventory/ProcessingFeeCell";
 import AdminLayout from "@/components/Layout/AdminLayout";
 import Pager, { usePaged } from "@/components/Pager";
 import QueryError from "@/components/QueryError";
@@ -176,7 +177,7 @@ export default function VehicleCategoriesPage() {
     (formToMoney(draft.pricePerKm)?.CDF ?? 0) > 0 ||
     (formToMoney(draft.pricePerHour)?.CDF ?? 0) > 0;
   const canSave = Boolean(draft.name.fr?.trim()) && seats >= 1 && seats <= 60;
-  const columns = canWrite ? 8 : 7;
+  const columns = canWrite ? 9 : 8;
 
   return (
     <AdminLayout
@@ -362,6 +363,7 @@ export default function VehicleCategoriesPage() {
                   <TableHead className="text-end">{t("tr.cat.colPerKm")}</TableHead>
                   <TableHead className="text-end">{t("tr.cat.colPerHour")}</TableHead>
                   <TableHead className="text-end">{t("tr.cat.colMinimum")}</TableHead>
+                  <TableHead className="text-end">{t("inv.processingFee")}</TableHead>
                   <TableHead className="text-end">{t("tr.cat.colCost")}</TableHead>
                   <TableHead>{t("common.status")}</TableHead>
                   {canWrite ? <TableHead className="text-end">{t("common.actions")}</TableHead> : null}
@@ -410,6 +412,7 @@ export default function VehicleCategoriesPage() {
                       <TableCell className="text-end tabular-nums text-muted-foreground">
                         {price(c.minimumFare, locale)}
                       </TableCell>
+                      <ProcessingFeeCell fee={c.processingFee} />
                       {/* Admin only: the driver's share never reaches the public API. */}
                       <TableCell className="text-end tabular-nums text-muted-foreground">
                         {price(c.costPerKm, locale)} / {price(c.costPerHour, locale)}

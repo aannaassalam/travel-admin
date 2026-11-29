@@ -49,6 +49,7 @@ export const en = {
 
   // Set-up checklist
   "tr.setup.title": "Set-up checklist",
+  "tr.setup.description": "What each city still needs before its rides can be booked and driven",
   "tr.setup.noCity": "— no city sells transfers yet",
   "tr.setup.todo.one": "— {n} thing to do",
   "tr.setup.todo.other": "— {n} things to do",
@@ -592,6 +593,7 @@ export const fr: Record<keyof typeof en, string> = {
   "tr.map.alert": "Alerte de sécurité · {at}",
 
   "tr.setup.title": "Liste de mise en route",
+  "tr.setup.description": "Ce qu’il manque encore à chaque ville pour que ses courses puissent être réservées et assurées",
   "tr.setup.noCity": "— aucune ville ne vend encore de transferts",
   "tr.setup.todo.one": "— {n} chose à faire",
   "tr.setup.todo.other": "— {n} choses à faire",

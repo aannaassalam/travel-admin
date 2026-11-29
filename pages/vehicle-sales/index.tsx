@@ -9,6 +9,7 @@ import {
 import AssetImage from "@/components/Form/AssetImage";
 import { OptionSelect } from "@/components/Form/OptionSelect";
 import { PromoNote } from "@/components/Form/PromotionFields";
+import ProcessingFeeCell from "@/components/Inventory/ProcessingFeeCell";
 import AdminLayout from "@/components/Layout/AdminLayout";
 import Pager, { PAGE_SIZE, usePage } from "@/components/Pager";
 import QueryError from "@/components/QueryError";
@@ -93,7 +94,7 @@ export default function SaleVehiclesPage() {
     (p: Parking) => !city || sameCity(p.city, city) || p.id === parking
   );
   const filtered = Object.values(filters).some(Boolean);
-  const columns = 6;
+  const columns = 7;
 
   return (
     <AdminLayout title={t("nav.vehicleSales")} description={t("vs.vehicle.listDescription")}>
@@ -164,6 +165,7 @@ export default function SaleVehiclesPage() {
                   <TableHead>{t("vs.vehicle.vehicle")}</TableHead>
                   <TableHead>{t("vs.parking.title")}</TableHead>
                   <TableHead className="text-end">{t("vs.vehicle.price")}</TableHead>
+                  <TableHead className="text-end">{t("inv.processingFee")}</TableHead>
                   <TableHead>{t("common.status")}</TableHead>
                   <TableHead>{t("vs.vehicle.availability")}</TableHead>
                 </TableRow>
@@ -226,6 +228,7 @@ export default function SaleVehiclesPage() {
                           {formatMoney(v.sellPrice?.CDF, "CDF", locale)}
                           <PromoNote item={v} locale={locale} />
                         </TableCell>
+                        <ProcessingFeeCell fee={v.processingFee} />
                         <TableCell>
                           <StatusBadge value={v.status} />
                         </TableCell>

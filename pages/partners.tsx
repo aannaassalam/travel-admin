@@ -6,7 +6,10 @@ import {
   uploadPartnerLogo,
   type Partner
 } from "@/api/functions/partners.api";
+import { listJobConfig } from "@/api/functions/jobs.api";
 import DeleteButton from "@/components/DeleteButton";
+import { OptionSelect } from "@/components/Form/OptionSelect";
+import { refId } from "@/components/jobs/shared";
 import AssetImage from "@/components/Form/AssetImage";
 import ImageUploader from "@/components/Form/ImageUploader";
 import AdminLayout from "@/components/Layout/AdminLayout";
@@ -17,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import {
   Table,
   TableBody,
@@ -25,6 +29,7 @@ import {
   TableHeader,
   TableRow
 } from "@/components/ui/table";
+import { lz } from "@/lib/functions/localized.lib";
 import { useT } from "@/lib/i18n/useT";
 import { useCan } from "@/lib/permissions";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -40,7 +45,20 @@ import { toast } from "sonner";
  */
 
 // The order box holds text while it is typed; a blank one is the default, 0.
-const BLANK = { name: "", logo: "", website: "", sortOrder: "0" };
+const BLANK = {
+  name: "",
+  logo: "",
+  website: "",
+  sortOrder: "0",
+  // Recruitment (JOBS.md): the type, whether it recruits through us, and the
+  // office's own contact details, never shown publicly.
+  companyType: "",
+  recruits: false,
+  showOnHomepage: true,
+  phone: "",
+  email: "",
+  address: ""
+};
 
 const message = (e: unknown, fallback: string) =>
   (e as AxiosError<{ message?: string }>).response?.data?.message ?? fallback;
@@ -56,6 +74,13 @@ export default function PartnersPage() {
   const [editing, setEditing] = useState<Partner | null>(null);
   const [showForm, setShowForm] = useState(false);
 
+  // The company types are recruitment's list (jobs:read); without it the box stays empty.
+  const { data: companyTypes = [] } = useQuery({
+    queryKey: ["jobs-config", "company-types"],
+    queryFn: () => listJobConfig("company-types"),
+    enabled: can("jobs:read"),
+    staleTime: 60_000
+  });
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["partners"],
     queryFn: listPartners,
@@ -80,7 +105,11 @@ export default function PartnersPage() {
 
   const { mutate: save, isPending: saving } = useMutation({
     mutationFn: () => {
-      const body = { ...draft, sortOrder: Number(draft.sortOrder) || 0 };
+      const body = {
+        ...draft,
+        sortOrder: Number(draft.sortOrder) || 0,
+        companyType: draft.companyType || null
+      };
       return editing
         ? updatePartner(editing.id, { ...body, version: editing.version })
         : createPartner(body);
@@ -118,7 +147,13 @@ export default function PartnersPage() {
       name: p.name,
       logo: p.logo,
       website: p.website,
-      sortOrder: String(p.sortOrder)
+      sortOrder: String(p.sortOrder),
+      companyType: refId(p.companyType ?? undefined),
+      recruits: Boolean(p.recruits),
+      showOnHomepage: p.showOnHomepage !== false,
+      phone: p.phone ?? "",
+      email: p.email ?? "",
+      address: p.address ?? ""
     });
     setShowForm(true);
   };
@@ -199,6 +234,65 @@ export default function PartnersPage() {
                   {t("tr.partners.orderHint")}
                 </p>
               </div>
+              <div>
+                <Label className="text-xs">{t("jobs.partner.companyType")}</Label>
+                <OptionSelect
+                  aria-label={t("jobs.partner.companyType")}
+                  value={draft.companyType}
+                  onChange={(v) => setDraft((d) => ({ ...d, companyType: v }))}
+                  options={[
+                    { value: "", label: "—" },
+                    ...companyTypes
+                      .filter((c) => c.isActive || c.id === draft.companyType)
+                      .map((c) => ({ value: c.id, label: lz(c.name) }))
+                  ]}
+                />
+              </div>
+              <label className="flex items-center gap-3 self-end text-sm">
+                <Switch
+                  checked={draft.recruits}
+                  onCheckedChange={(v) => setDraft((d) => ({ ...d, recruits: v }))}
+                />
+                {t("jobs.partner.recruits")}
+              </label>
+              <label className="flex items-center gap-3 self-end text-sm">
+                <Switch
+                  checked={draft.showOnHomepage}
+                  onCheckedChange={(v) => setDraft((d) => ({ ...d, showOnHomepage: v }))}
+                />
+                {t("jobs.partner.showOnHomepage")}
+              </label>
+              <div>
+                <Label className="text-xs">{t("common.phone")}</Label>
+                <Input
+                  type="tel"
+                  dir="ltr"
+                  value={draft.phone}
+                  maxLength={40}
+                  onChange={(e) => setDraft((d) => ({ ...d, phone: e.target.value }))}
+                />
+              </div>
+              <div>
+                <Label className="text-xs">{t("common.email")}</Label>
+                <Input
+                  type="email"
+                  dir="ltr"
+                  value={draft.email}
+                  maxLength={200}
+                  onChange={(e) => setDraft((d) => ({ ...d, email: e.target.value }))}
+                />
+              </div>
+              <div>
+                <Label className="text-xs">{t("jobs.partner.address")}</Label>
+                <Input
+                  value={draft.address}
+                  maxLength={300}
+                  onChange={(e) => setDraft((d) => ({ ...d, address: e.target.value }))}
+                />
+              </div>
+              <p className="text-[11px] text-muted-foreground sm:col-span-2 lg:col-span-3">
+                {t("jobs.partner.officeOnly")}
+              </p>
               <div className="sm:col-span-2 lg:col-span-3">
                 <ImageUploader
                   label={t("tr.partners.logo")}
@@ -303,9 +397,17 @@ export default function PartnersPage() {
                         {p.sortOrder}
                       </TableCell>
                       <TableCell>
-                        <Badge variant={p.isActive ? "secondary" : "outline"}>
-                          {p.isActive ? t("tr.partners.shown") : t("tr.partners.off")}
-                        </Badge>
+                        <div className="flex flex-wrap gap-1">
+                          <Badge variant={p.isActive ? "secondary" : "outline"}>
+                            {p.isActive ? t("tr.partners.shown") : t("tr.partners.off")}
+                          </Badge>
+                          {p.recruits ? (
+                            <Badge variant="outline">{t("jobs.partner.recruitsBadge")}</Badge>
+                          ) : null}
+                          {p.showOnHomepage === false ? (
+                            <Badge variant="outline">{t("jobs.partner.notOnHomepage")}</Badge>
+                          ) : null}
+                        </div>
                       </TableCell>
                       {canWrite ? (
                         <TableCell>

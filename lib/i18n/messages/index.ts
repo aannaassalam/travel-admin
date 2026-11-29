@@ -2,6 +2,7 @@ import { en as coreEn, fr as coreFr, DEFAULT_LOCALE, type Locale } from "../dict
 import * as dutyFree from "./dutyFree";
 import * as hotelEnquiry from "./hotelEnquiry";
 import * as inventory from "./inventory";
+import * as jobs from "./jobs";
 import * as operations from "./operations";
 import * as system from "./system";
 import * as transfers from "./transfers";
@@ -19,6 +20,7 @@ const EN = {
   ...dutyFree.en,
   ...hotelEnquiry.en,
   ...inventory.en,
+  ...jobs.en,
   ...operations.en,
   ...system.en,
   ...transfers.en,
@@ -32,6 +34,7 @@ const FR: Record<TranslationKey, string> = {
   ...dutyFree.fr,
   ...hotelEnquiry.fr,
   ...inventory.fr,
+  ...jobs.fr,
   ...operations.fr,
   ...system.fr,
   ...transfers.fr,
@@ -43,11 +46,11 @@ export const MESSAGES: Record<Locale, Partial<Record<TranslationKey, string>>> =
   fr: FR,
   en: EN,
   // Each flat file, then the modules that carry their own languages.
-  pt: { ...pt, ...dutyFree.pt, ...visa.pt, ...hotelEnquiry.pt },
-  es: { ...es, ...dutyFree.es, ...visa.es, ...hotelEnquiry.es },
-  zh: { ...zh, ...dutyFree.zh, ...visa.zh, ...hotelEnquiry.zh },
-  ar: { ...ar, ...dutyFree.ar, ...visa.ar, ...hotelEnquiry.ar },
-  ru: { ...ru, ...dutyFree.ru, ...visa.ru, ...hotelEnquiry.ru }
+  pt: { ...pt, ...dutyFree.pt, ...visa.pt, ...hotelEnquiry.pt, ...jobs.pt },
+  es: { ...es, ...dutyFree.es, ...visa.es, ...hotelEnquiry.es, ...jobs.es },
+  zh: { ...zh, ...dutyFree.zh, ...visa.zh, ...hotelEnquiry.zh, ...jobs.zh },
+  ar: { ...ar, ...dutyFree.ar, ...visa.ar, ...hotelEnquiry.ar, ...jobs.ar },
+  ru: { ...ru, ...dutyFree.ru, ...visa.ru, ...hotelEnquiry.ru, ...jobs.ru }
 };
 
 /**

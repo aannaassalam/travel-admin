@@ -54,7 +54,9 @@ import {
   FileWarning,
   type LucideIcon,
   MessageSquareWarning,
-  Stamp
+  Stamp,
+  Briefcase,
+  UserCheck
 } from "lucide-react";
 import type { AxiosError } from "axios";
 import dynamic from "next/dynamic";
@@ -370,6 +372,22 @@ export default function DashboardPage() {
       icon: Stamp,
       tone: "text-amber-600 dark:text-amber-400",
       href: "/e-visa/applications?queue=new"
+    },
+    {
+      key: "jobsToApprove",
+      label: t("jobs.dash.postings"),
+      hint: t("jobs.dash.postingsHint"),
+      icon: Briefcase,
+      tone: "text-amber-600 dark:text-amber-400",
+      href: "/recruitment/postings?queue=to-approve"
+    },
+    {
+      key: "recruitersToApprove",
+      label: t("jobs.dash.recruiters"),
+      hint: t("jobs.dash.recruitersHint"),
+      icon: UserCheck,
+      tone: "text-amber-600 dark:text-amber-400",
+      href: "/recruitment/recruiters?status=PENDING"
     },
     {
       key: "failedPayments24h",

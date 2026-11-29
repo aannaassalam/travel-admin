@@ -22,6 +22,7 @@ import { intlLocale } from "@/components/DateField";
 import DeleteButton from "@/components/DeleteButton";
 import AssetImage from "@/components/Form/AssetImage";
 import { PromoNote } from "@/components/Form/PromotionFields";
+import ProcessingFeeCell from "@/components/Inventory/ProcessingFeeCell";
 import { CSV_FORMATS } from "@/components/Inventory/SpreadsheetImport";
 import AdminLayout from "@/components/Layout/AdminLayout";
 import Pager, { PAGE_SIZE, usePage } from "@/components/Pager";
@@ -523,6 +524,7 @@ export default function InventoryPage() {
                     <SortHead column="supplier" {...head}>
                       {t("inv.supplier")}
                     </SortHead>
+                    <TableHead className="text-end">{t("inv.processingFee")}</TableHead>
                     <SortHead column="updated" {...head}>
                       {t("common.updated")}
                     </SortHead>
@@ -535,6 +537,7 @@ export default function InventoryPage() {
                     <SortHead column="zones" align="right" {...head}>
                       {t("inv.list.col.zones")}
                     </SortHead>
+                    <TableHead className="text-end">{t("inv.processingFee")}</TableHead>
                     <SortHead column="updated" {...head}>
                       {t("common.updated")}
                     </SortHead>
@@ -562,6 +565,7 @@ export default function InventoryPage() {
                     <SortHead column="margin" align="right" {...head}>
                       {t("inv.list.col.margin")}
                     </SortHead>
+                    <TableHead className="text-end">{t("inv.processingFee")}</TableHead>
                     {isRoutes ? (
                       <TableHead>{t("inv.list.col.agencyDepartures")}</TableHead>
                     ) : (
@@ -577,14 +581,14 @@ export default function InventoryPage() {
             <TableBody inert={stale || undefined}>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={8} className="py-10 text-center text-muted-foreground">
+                  <TableCell colSpan={9} className="py-10 text-center text-muted-foreground">
                     {t("common.loading")}
                   </TableCell>
                 </TableRow>
               ) : !data?.items.length ? (
                 // §13: empty states explain what to do next.
                 <TableRow>
-                  <TableCell colSpan={8} className="py-10 text-center">
+                  <TableCell colSpan={9} className="py-10 text-center">
                     <p className="text-sm text-muted-foreground">
                       {filtered
                         ? t("inv.list.noMatch", { plural: t(current.plural) })
@@ -635,6 +639,7 @@ export default function InventoryPage() {
                         {r.deliveryZones?.length ?? 0}
                       </span>
                     </TableCell>
+                    <ProcessingFeeCell fee={r.processingFee} />
                     <TableCell className="text-muted-foreground">
                       {formatDate(r.updatedAt)}
                     </TableCell>
@@ -681,6 +686,7 @@ export default function InventoryPage() {
                     <TableCell className="text-muted-foreground">
                       {h.supplierName || "—"}
                     </TableCell>
+                    <ProcessingFeeCell fee={h.processingFee} />
                     <TableCell className="text-muted-foreground">
                       {formatDate(h.updatedAt)}
                     </TableCell>
@@ -749,6 +755,7 @@ export default function InventoryPage() {
                             ? "—"
                             : formatMoney(l.margin, "CDF", locale)}
                         </TableCell>
+                        <ProcessingFeeCell fee={l.processingFee} />
                         {isRoutes ? (
                           <TableCell className="text-xs text-muted-foreground">
                             <span className="font-medium text-foreground">

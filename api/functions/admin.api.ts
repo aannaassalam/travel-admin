@@ -101,6 +101,9 @@ export interface Dashboard {
     reversedPayments: number;
     /** E-Visa: new applications, and those whose customer just sent the documents asked for. */
     visaToReview?: number;
+    /** Recruitment: postings waiting for approval, and recruiter requests. */
+    jobsToApprove?: number;
+    recruitersToApprove?: number;
   };
   inventory: {
     published: number;

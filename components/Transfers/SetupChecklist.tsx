@@ -62,39 +62,72 @@ const STEP_NAMES: TranslationKey[] = [
   "tr.setup.places"
 ];
 
-/**
- * §9: what each city still lacks before its rides can be booked and driven.
- * Open while anything is missing; one line once all is in place.
- */
-export default function SetupChecklist() {
-  const { t, locale } = useT();
+/** Each city's checks, and how many are not done yet; undefined until read. */
+function useSetup() {
+  const { t } = useT();
   const { data } = useQuery({
     queryKey: ["transfer-setup"],
     queryFn: getTransferSetup,
     // Back from fixing something, the list says so.
     refetchOnMount: "always"
   });
-  if (!data) return null;
+  if (!data) return undefined;
   const rows = data.cities.map((city) => ({ city, steps: stepsOf(t, city, data.categories) }));
   const missing = rows.reduce((n, r) => n + r.steps.filter((x) => !x.ok).length, 0);
+  return { rows, missing };
+}
+
+/** "No city yet", "3 things to do" or "all in place", coloured to match. */
+function Summary({ rows, missing }: { rows: unknown[]; missing: number }) {
+  const { t, locale } = useT();
   return (
-    <details open={missing > 0 || !rows.length} className="rounded-lg border bg-background">
+    <span
+      className={cn(
+        "font-normal",
+        missing || !rows.length
+          ? "text-amber-700 dark:text-amber-400"
+          : "text-emerald-700 dark:text-emerald-400"
+      )}
+    >
+      {!rows.length
+        ? t("tr.setup.noCity")
+        : missing
+          ? t(isOne(locale, missing) ? "tr.setup.todo.one" : "tr.setup.todo.other", { n: missing })
+          : t("tr.setup.allDone")}
+    </span>
+  );
+}
+
+/**
+ * One line on the rides board while something is missing, pointing to the
+ * set-up page (2026-11-27: the checklist has its own page). Nothing once all
+ * is in place.
+ */
+export function SetupLink() {
+  const { t } = useT();
+  const setup = useSetup();
+  if (!setup || (setup.rows.length && !setup.missing)) return null;
+  return (
+    <Link href="/transfers/setup" className="text-sm font-medium underline-offset-2 hover:underline">
+      {t("tr.setup.title")} <Summary {...setup} />
+    </Link>
+  );
+}
+
+/**
+ * §9: what each city still lacks before its rides can be booked and driven.
+ * Open while anything is missing; one line once all is in place — or always
+ * open, on its own page.
+ */
+export default function SetupChecklist({ alwaysOpen = false }: { alwaysOpen?: boolean }) {
+  const { t } = useT();
+  const setup = useSetup();
+  if (!setup) return null;
+  const { rows, missing } = setup;
+  return (
+    <details open={alwaysOpen || missing > 0 || !rows.length} className="rounded-lg border bg-background">
       <summary className="cursor-pointer px-4 py-3 text-sm font-medium">
-        {t("tr.setup.title")}{" "}
-        <span
-          className={cn(
-            "font-normal",
-            missing || !rows.length
-              ? "text-amber-700 dark:text-amber-400"
-              : "text-emerald-700 dark:text-emerald-400"
-          )}
-        >
-          {!rows.length
-            ? t("tr.setup.noCity")
-            : missing
-              ? t(isOne(locale, missing) ? "tr.setup.todo.one" : "tr.setup.todo.other", { n: missing })
-              : t("tr.setup.allDone")}
-        </span>
+        {t("tr.setup.title")} <Summary rows={rows} missing={missing} />
       </summary>
       {rows.length ? (
         <div className="overflow-x-auto border-t">
