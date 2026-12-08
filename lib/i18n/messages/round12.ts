@@ -9,9 +9,6 @@ export const en = {
   "df.product.category": "Category",
   "df.product.pickCategory": "Choose a category",
   "df.product.noCategory": "No category",
-  "df.product.toConfirm": "to confirm",
-  "df.product.toConfirmHint": "Taken from its shop: check the product's own category and save.",
-  "df.shops.categoriesHint": "The categories of its products",
 
   // --- Suppliers and places
   "tr.sup.placeHint": "With a town and a position, the supplier is offered as a pick-up and drop-off place for rides.",
@@ -54,9 +51,6 @@ export const fr: Lang = {
   "df.product.category": "Catégorie",
   "df.product.pickCategory": "Choisir une catégorie",
   "df.product.noCategory": "Sans catégorie",
-  "df.product.toConfirm": "à confirmer",
-  "df.product.toConfirmHint": "Reprise de sa boutique : vérifiez la catégorie du produit et enregistrez.",
-  "df.shops.categoriesHint": "Les catégories de ses produits",
 
   "tr.sup.placeHint": "Avec une ville et une position, le fournisseur est proposé comme lieu de prise en charge et de dépose pour les courses.",
   "tr.sup.isPlace": "Lieu de prise en charge",
@@ -93,9 +87,6 @@ export const pt: Lang = {
   "df.product.category": "Categoria",
   "df.product.pickCategory": "Escolher uma categoria",
   "df.product.noCategory": "Sem categoria",
-  "df.product.toConfirm": "a confirmar",
-  "df.product.toConfirmHint": "Retomada da loja: verifique a categoria do produto e guarde.",
-  "df.shops.categoriesHint": "As categorias dos seus produtos",
 
   "tr.sup.placeHint": "Com uma cidade e uma posição, o fornecedor é proposto como local de recolha e de largada para as viagens.",
   "tr.sup.isPlace": "Local de recolha",
@@ -132,9 +123,6 @@ export const es: Lang = {
   "df.product.category": "Categoría",
   "df.product.pickCategory": "Elegir una categoría",
   "df.product.noCategory": "Sin categoría",
-  "df.product.toConfirm": "por confirmar",
-  "df.product.toConfirmHint": "Tomada de su tienda: compruebe la categoría del producto y guarde.",
-  "df.shops.categoriesHint": "Las categorías de sus productos",
 
   "tr.sup.placeHint": "Con una ciudad y una posición, el proveedor se ofrece como lugar de recogida y de destino para los viajes.",
   "tr.sup.isPlace": "Lugar de recogida",
@@ -171,9 +159,6 @@ export const zh: Lang = {
   "df.product.category": "类别",
   "df.product.pickCategory": "选择类别",
   "df.product.noCategory": "无类别",
-  "df.product.toConfirm": "待确认",
-  "df.product.toConfirmHint": "沿用其店铺的类别：请核对商品自己的类别并保存。",
-  "df.shops.categoriesHint": "其商品所属的类别",
 
   "tr.sup.placeHint": "填写城市和位置后，该供应商会作为行程的上车和下车地点提供。",
   "tr.sup.isPlace": "上车地点",
@@ -210,9 +195,6 @@ export const ar: Lang = {
   "df.product.category": "الفئة",
   "df.product.pickCategory": "اختر فئة",
   "df.product.noCategory": "بلا فئة",
-  "df.product.toConfirm": "للتأكيد",
-  "df.product.toConfirmHint": "مأخوذة من متجره: تحقق من فئة المنتج نفسه واحفظ.",
-  "df.shops.categoriesHint": "فئات منتجاته",
 
   "tr.sup.placeHint": "مع مدينة وموقع، يُعرض المورّد كمكان للانطلاق والوصول في الرحلات.",
   "tr.sup.isPlace": "مكان انطلاق",
@@ -249,9 +231,6 @@ export const ru: Lang = {
   "df.product.category": "Категория",
   "df.product.pickCategory": "Выберите категорию",
   "df.product.noCategory": "Без категории",
-  "df.product.toConfirm": "подтвердить",
-  "df.product.toConfirmHint": "Взята из магазина: проверьте категорию самого товара и сохраните.",
-  "df.shops.categoriesHint": "Категории его товаров",
 
   "tr.sup.placeHint": "С городом и координатами поставщик предлагается как место посадки и высадки для поездок.",
   "tr.sup.isPlace": "Место посадки",

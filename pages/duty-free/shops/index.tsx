@@ -1,6 +1,5 @@
 import {
   deleteShop,
-  listDutyFree,
   listShops,
   setShopStatus,
   type DutyFreeShop,
@@ -9,7 +8,6 @@ import {
 import DeleteButton from "@/components/DeleteButton";
 import AssetImage from "@/components/Form/AssetImage";
 import ProcessingFeeCell from "@/components/Inventory/ProcessingFeeCell";
-import { OptionSelect } from "@/components/Form/OptionSelect";
 import AdminLayout from "@/components/Layout/AdminLayout";
 import Pager, { usePaged } from "@/components/Pager";
 import QueryError from "@/components/QueryError";
@@ -58,10 +56,9 @@ export default function DutyFreeShopsPage() {
   const { can } = useCan();
   const canWrite = can("inventory:write");
   const [q, setQ] = useState("");
-  const [category, setCategory] = useState("");
   const [status, setStatus] = useState("");
   const term = useDebounce(q.trim(), 300);
-  const params = { q: term, category, status };
+  const params = { q: term, status };
 
   const { data, isLoading, isError, error, refetch, isPlaceholderData } = useQuery({
     queryKey: ["df-shops", params],
@@ -69,18 +66,8 @@ export default function DutyFreeShopsPage() {
     refetchOnMount: "always",
     placeholderData: keepPreviousData
   });
-  const { data: categories } = useQuery({
-    queryKey: ["df-list", "categories"],
-    queryFn: () => listDutyFree("categories"),
-    staleTime: 60 * 1000
-  });
-  const categoryNames = (ids: string[] = []) =>
-    ids
-      .map((id) => lz(categories?.items.find((x) => x.id === id)?.name))
-      .filter(Boolean)
-      .join(", ");
-  const { rows, pager } = usePaged(data?.items ?? [], `${term}|${category}|${status}`);
-  const filtered = Boolean(term || category || status);
+  const { rows, pager } = usePaged(data?.items ?? [], `${term}|${status}`);
+  const filtered = Boolean(term || status);
 
   // Deactivate asks first, as on the inventory list.
   const [pending, setPending] = useState<DutyFreeShop | null>(null);
@@ -102,7 +89,7 @@ export default function DutyFreeShopsPage() {
       })
   });
 
-  const columns = canWrite ? 8 : 7;
+  const columns = canWrite ? 7 : 6;
 
   return (
     <AdminLayout title={t("nav.dutyFree.shops")} description={t("df.shops.description")}>
@@ -117,16 +104,6 @@ export default function DutyFreeShopsPage() {
               className="ps-9"
             />
           </div>
-          <OptionSelect
-            aria-label={t("df.shops.col.category")}
-            className="w-auto min-w-44"
-            value={category}
-            onChange={setCategory}
-            options={[
-              { value: "", label: t("df.shops.allCategories") },
-              ...(categories?.items ?? []).map((c) => ({ value: c.id, label: lz(c.name) }))
-            ]}
-          />
           <StatusFilter value={status} onChange={setStatus} />
           {canWrite ? (
             <Link href="/duty-free/shops/new" className="ms-auto">
@@ -149,7 +126,6 @@ export default function DutyFreeShopsPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead>{t("df.shops.col.shop")}</TableHead>
-                  <TableHead title={t("df.shops.categoriesHint")}>{t("df.shops.col.category")}</TableHead>
                   <TableHead>{t("common.city")}</TableHead>
                   <TableHead className="text-end">{t("df.shops.col.products")}</TableHead>
                   <TableHead className="text-end">{t("inv.processingFee")}</TableHead>
@@ -201,9 +177,6 @@ export default function DutyFreeShopsPage() {
                             <p className="truncate text-xs text-muted-foreground">{s.address}</p>
                           </div>
                         </div>
-                      </TableCell>
-                      <TableCell className="whitespace-normal">
-                        {categoryNames(s.categories) || "—"}
                       </TableCell>
                       <TableCell>{s.city || "—"}</TableCell>
                       <TableCell className="text-end tabular-nums">

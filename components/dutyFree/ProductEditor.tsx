@@ -59,8 +59,6 @@ interface ProductDraft {
   cost: Record<string, string>;
   /** A DutyFreeCategory id; required. */
   category: string;
-  /** Prefilled from the shop (a product from before round 12): not yet the product's own. */
-  toConfirm?: boolean;
   /** Only in the edit form: a promotion is put on a product once it exists. */
   promo?: PromotionDraft;
 }
@@ -106,11 +104,6 @@ function ProductFields({
         <div className="flex items-center justify-between gap-2">
           <Label className="text-xs">
             {t("df.product.category")} *
-            {draft.toConfirm ? (
-              <Badge variant="outline" className="ms-2 border-amber-400 text-amber-700 dark:text-amber-400">
-                {t("df.product.toConfirm")}
-              </Badge>
-            ) : null}
           </Label>
           <Link
             href="/duty-free/catalogue?tab=categories"
@@ -123,15 +116,13 @@ function ProductFields({
           aria-label={t("df.product.category")}
           placeholder={t("df.product.pickCategory")}
           value={draft.category}
-          onChange={(category) => onChange({ ...draft, category, toConfirm: false })}
+          onChange={(category) => onChange({ ...draft, category })}
           options={options.map((c) => ({
             value: c.id,
             label: c.isActive ? lz(c.name) : `${lz(c.name)} (${t("vs.cat.off")})`
           }))}
         />
-        {draft.toConfirm ? (
-          <p className="mt-1 text-[11px] text-amber-700 dark:text-amber-400">{t("df.product.toConfirmHint")}</p>
-        ) : categories && !options.length ? (
+        {categories && !options.length ? (
           <p className="mt-1 text-[11px] text-muted-foreground">{t("df.shop.noCategories")}</p>
         ) : null}
       </div>
@@ -251,7 +242,6 @@ export default function ProductEditor({
         sell: moneyToForm(p.sellPrice),
         cost: moneyToForm(p.costPrice),
         category: p.category ?? "",
-        toConfirm: Boolean(p.category && p.categoryFromShop),
         promo: p.promoCompareAtPrice?.CDF
           ? {
               old: { promoCompareAtPrice: moneyToForm(p.promoCompareAtPrice) },
@@ -376,15 +366,6 @@ export default function ProductEditor({
                 </p>
                 <p className="flex items-center gap-2 text-xs text-muted-foreground">
                   {categoryName(p.category) || t("df.product.noCategory")}
-                  {p.categoryFromShop ? (
-                    <Badge
-                      variant="outline"
-                      className="border-amber-400 px-1.5 py-0 text-[10px] text-amber-700 dark:text-amber-400"
-                      title={t("df.product.toConfirmHint")}
-                    >
-                      {t("df.product.toConfirm")}
-                    </Badge>
-                  ) : null}
                 </p>
                 {typeof p.sellPrice?.USD === "number" ? (
                   <p className="text-xs text-amber-700 tabular-nums dark:text-amber-400">

@@ -35,8 +35,7 @@ import { toast } from "sonner";
  * A Duty Free shop and its products on one screen, as the restaurant editor:
  * details on top, the products under them once the shop exists.
  *
- * Round 12: no categories here any more. Each product carries its own (the
- * product editor below); the shops list shows the ones its products are in.
+ * A shop has no category: each product carries its own (the product editor below).
  */
 export default function ShopFormPage() {
   const { query } = useRouter();
@@ -107,7 +106,6 @@ function ShopForm() {
       const saved = await saveShop(isNew ? undefined : id, {
         name,
         description,
-        // No `categories`: the server keeps a shop's old ones for its products from before.
         city: form.city,
         address: form.address.trim(),
         phone: form.phone.trim(),

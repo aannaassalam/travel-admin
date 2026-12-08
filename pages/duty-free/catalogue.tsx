@@ -249,7 +249,7 @@ function CategoryCells({ category: c }: { category: DutyFreeCategory }) {
         </div>
       </TableCell>
       <TableCell className="text-sm text-muted-foreground">
-        {c.shopCount !== undefined ? t("df.cat.counts", { shops: c.shopCount }) : "—"}
+        {c.productCount !== undefined ? t("df.cat.products", { n: c.productCount }) : "—"}
       </TableCell>
     </>
   );

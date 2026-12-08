@@ -2,7 +2,7 @@ import axiosInstance from "@/api/axiosInstance";
 import type { Localized, Money } from "@/api/functions/admin.api";
 
 /**
- * Duty Free: shop categories, shops, their products, and the delivery points
+ * Duty Free: categories, shops, their products, and the delivery points
  * an order is brought to. inventory:read / write / delete, like restaurants.
  * Mirrors the "Admin API" of the Duty Free spec (/duty-free/*).
  */
@@ -18,8 +18,8 @@ export interface DutyFreeCategory {
   image?: string;
   sortOrder: number;
   isActive: boolean;
-  /** Shops filed under it, all of them. */
-  shopCount?: number;
+  /** Products in it, all of them (a product has one category; a shop has none). */
+  productCount?: number;
 }
 
 export interface DutyFreeShop {
@@ -27,12 +27,6 @@ export interface DutyFreeShop {
   name: Localized;
   description: Localized;
   slug: string;
-  /**
-   * Category ids. Round 12: the ones its products are in, derived by the
-   * server (a product's own, else the shop's old ones for a product from
-   * before); no longer edited on the shop.
-   */
-  categories: string[];
   city: string;
   address: string;
   phone?: string;
@@ -61,10 +55,8 @@ export interface DutyFreeProduct {
   videoUrl?: string;
   /** The "in stock" switch: apart from the status, like a dish's Available. */
   isAvailable: boolean;
-  /** Round 12: the one category it is listed under (required on save). */
+  /** The one category it is listed under (required). */
   category?: string | null;
-  /** True when `category` is only its shop's, for a product from before round 12: to confirm. */
-  categoryFromShop?: boolean;
   sortOrder: number;
   status: string;
   version: number;
@@ -136,14 +128,14 @@ export const saveDutyFreeEntry = async (
     : await axiosInstance.post(`/duty-free/${kind}`, body)
   ).data;
 
-/** A category is refused while a shop uses it; the server's message says so. */
+/** A category is refused while a product is in it; the server's message says so. */
 export const deleteDutyFreeEntry = (kind: DutyFreeListKind, id: string) =>
   remove(`/duty-free/${kind}/${id}`);
 
 // --- Shops ----------------------------------------------------------------------
 
 export const listShops = async (
-  params: { q?: string; status?: string; category?: string } = {}
+  params: { q?: string; status?: string } = {}
 ) =>
   (
     await axiosInstance.get<{ items: DutyFreeShop[] }>("/duty-free/shops", {
