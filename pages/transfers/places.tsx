@@ -50,14 +50,18 @@ import { toast } from "sonner";
  * when they type where they are going, so a ride can be booked without a map.
  */
 
-// The office's own kinds; restaurants and parkings arrive by themselves.
-const KINDS = (Object.keys(PLACE_KIND) as PlaceKind[]).filter((k) => k !== "RESTAURANT" && k !== "PARKING");
+// The office's own kinds; restaurants, parkings, properties and suppliers arrive by themselves.
+const AUTOMATIC: PlaceKind[] = ["RESTAURANT", "PARKING", "PROPERTY", "AGENCY"];
+const KINDS = (Object.keys(PLACE_KIND) as PlaceKind[]).filter((k) => !AUTOMATIC.includes(k));
 
-/** Where a copied place is edited: its hotel, restaurant or parking. */
+/** Where a copied place is edited: its hotel, restaurant, parking, property or supplier. */
 const SOURCE_PAGE = {
   HOTEL: (id: string) => `/inventory/hotel/${id}`,
   RESTAURANT: (id: string) => `/inventory/restaurant/${id}`,
-  PARKING: (id: string) => `/vehicle-sales/parkings/${id}`
+  PARKING: (id: string) => `/vehicle-sales/parkings/${id}`,
+  PROPERTY: (id: string) => `/inventory/listing/${id}`,
+  // Suppliers are edited in their list; no page of their own.
+  SUPPLIER: () => "/suppliers"
 } as const;
 
 type Form = {

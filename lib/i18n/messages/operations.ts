@@ -243,7 +243,7 @@ export const en = {
   "ops.enquiry.stage.QUOTED": "Quoted",
   "ops.enquiry.stage.WON": "Won",
   "ops.enquiry.stage.LOST": "Lost",
-  "ops.enquiry.kind.PROPERTY": "Property",
+  "ops.enquiry.kind.PROPERTY": "Real Estate",
   "ops.enquiry.kind.REQUEST_TO_BOOK": "Request to book",
   "ops.enquiry.kind.CONTACT": "Contact message",
   "ops.enquiry.loss.PRICE": "Too expensive",

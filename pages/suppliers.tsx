@@ -11,6 +11,7 @@ import {
   type SupplierInput
 } from "@/api/functions/admin.api";
 import DeleteButton from "@/components/DeleteButton";
+import LocationPicker from "@/components/Form/LocationPicker";
 import AdminLayout from "@/components/Layout/AdminLayout";
 import Pager, { usePaged } from "@/components/Pager";
 import QueryError from "@/components/QueryError";
@@ -29,7 +30,7 @@ import {
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { formatBytes, formatDate } from "@/lib/functions/format.lib";
-import { isOne } from "@/components/Transfers/transfers.lib";
+import { CitySelect, isOne } from "@/components/Transfers/transfers.lib";
 import { useT } from "@/lib/i18n/useT";
 import { useCan } from "@/lib/permissions";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -53,7 +54,10 @@ const BLANK: Required<Omit<SupplierInput, "isActive">> = {
   phone: "",
   email: "",
   address: "",
-  notes: ""
+  notes: "",
+  // Round 12, optional: with both, the supplier is a rides pick-up place.
+  city: "",
+  geo: null
 };
 
 /** What the server takes: up to 15 MB each, 10 in one upload. */
@@ -157,12 +161,18 @@ export default function SuppliersPage() {
       phone: s.phone,
       email: s.email,
       address: s.address,
-      notes: s.notes
+      notes: s.notes,
+      city: s.city ?? "",
+      geo: s.geo ?? null
     });
     setShowForm(true);
   };
 
-  const field = (key: keyof typeof BLANK, label: string, placeholder?: string) => (
+  const field = (
+    key: "name" | "contactName" | "phone" | "email" | "address",
+    label: string,
+    placeholder?: string
+  ) => (
     <div>
       <Label className="text-xs">
         {label}
@@ -220,6 +230,19 @@ export default function SuppliersPage() {
               {field("email", t("common.email"), "reservations@…")}
               <div className="sm:col-span-2">
                 {field("address", t("tr.sup.address"), t("tr.sup.addressHint"))}
+              </div>
+              <CitySelect
+                value={draft.city}
+                onChange={(city) => setDraft((d) => ({ ...d, city }))}
+              />
+              <div className="sm:col-span-2">
+                <LocationPicker
+                  compact
+                  city={draft.city}
+                  value={draft.geo}
+                  onChange={(geo) => setDraft((d) => ({ ...d, geo }))}
+                />
+                <p className="mt-1 text-[11px] text-muted-foreground">{t("tr.sup.placeHint")}</p>
               </div>
               <div className="sm:col-span-2 lg:col-span-3">
                 <Label className="text-xs">{t("tr.sup.notes")}</Label>
@@ -390,7 +413,10 @@ export default function SuppliersPage() {
                           {!s.contactName && !s.phone && !s.email ? "—" : null}
                         </TableCell>
                         <TableCell className="max-w-56 whitespace-normal text-muted-foreground">
-                          {s.address || "—"}
+                          {[s.city, s.address].filter(Boolean).join(" · ") || "—"}
+                          {s.city && s.geo ? (
+                            <p className="text-xs">{t("tr.sup.isPlace")}</p>
+                          ) : null}
                         </TableCell>
                         <TableCell className="text-end tabular-nums text-muted-foreground">
                           {s.usedBy?.hotels

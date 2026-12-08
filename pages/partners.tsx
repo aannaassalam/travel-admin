@@ -313,7 +313,8 @@ export default function PartnersPage() {
             <div className="mt-4 flex gap-2">
               <Button
                 size="sm"
-                disabled={!draft.name.trim() || !draft.logo || saving}
+                // A logo is needed only to show it on the homepage (round 12).
+                disabled={!draft.name.trim() || (draft.showOnHomepage && !draft.logo) || saving}
                 onClick={() => save()}
               >
                 {editing ? t("tr.partners.save") : t("tr.partners.add")}

@@ -149,7 +149,7 @@ export default function DutyFreeShopsPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead>{t("df.shops.col.shop")}</TableHead>
-                  <TableHead>{t("df.shops.col.category")}</TableHead>
+                  <TableHead title={t("df.shops.categoriesHint")}>{t("df.shops.col.category")}</TableHead>
                   <TableHead>{t("common.city")}</TableHead>
                   <TableHead className="text-end">{t("df.shops.col.products")}</TableHead>
                   <TableHead className="text-end">{t("inv.processingFee")}</TableHead>
@@ -202,7 +202,9 @@ export default function DutyFreeShopsPage() {
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell className="whitespace-normal">{categoryNames(s.categories) || "—"}</TableCell>
+                      <TableCell className="whitespace-normal">
+                        {categoryNames(s.categories) || "—"}
+                      </TableCell>
                       <TableCell>{s.city || "—"}</TableCell>
                       <TableCell className="text-end tabular-nums">
                         {/* A shop with nothing to sell cannot be published: worth seeing in red. */}

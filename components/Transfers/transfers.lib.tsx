@@ -70,6 +70,8 @@ export const PLACE_KIND: Record<string, TranslationKey> = {
   LANDMARK: "tr.kind.LANDMARK",
   RESTAURANT: "tr.kind.RESTAURANT",
   PARKING: "tr.kind.PARKING",
+  PROPERTY: "tr.kind.PROPERTY",
+  AGENCY: "tr.kind.AGENCY",
   OTHER: "tr.kind.OTHER"
 };
 

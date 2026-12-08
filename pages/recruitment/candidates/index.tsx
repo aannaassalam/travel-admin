@@ -1,5 +1,12 @@
 import { searchCandidates, type CandidateSearch } from "@/api/functions/jobs.api";
-import { CandidateFilters, personName, refName, useJobLists, word } from "@/components/jobs/shared";
+import {
+  CandidateFilters,
+  personName,
+  refName,
+  useJobLists,
+  useUrlFilters,
+  word
+} from "@/components/jobs/shared";
 import AdminLayout from "@/components/Layout/AdminLayout";
 import Pager, { PAGE_SIZE, usePage } from "@/components/Pager";
 import QueryError from "@/components/QueryError";
@@ -13,7 +20,6 @@ import {
   TableHeader,
   TableRow
 } from "@/components/ui/table";
-import { useDebounce } from "@/hooks/utils/useDebounce";
 import { lz } from "@/lib/functions/localized.lib";
 import { useT } from "@/lib/i18n/useT";
 import { useCan } from "@/lib/permissions";
@@ -21,21 +27,39 @@ import { cn } from "@/lib/utils";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
 import { formatPhoneNumberIntl } from "react-phone-number-input";
+
+/** Every filter the search takes, kept in the address (the statistics link here). */
+const FILTERS = [
+  "q",
+  "category",
+  "education",
+  "minYears",
+  "language",
+  "minSpeaking",
+  "city",
+  "country",
+  "availability",
+  "employment",
+  "active",
+  "stage",
+  "blacklisted"
+] as const satisfies readonly (keyof CandidateSearch)[];
 
 /** The candidate search: every filter the API takes, then the profiles. */
 export default function CandidatesPage() {
   const { t } = useT();
   const { can } = useCan();
   const { categories } = useJobLists();
-  const [search, setSearch] = useState<CandidateSearch>({});
-  const key = useDebounce(JSON.stringify(search), 300);
+  const filters = useUrlFilters(FILTERS);
+  const search = filters.value as CandidateSearch;
+  const key = filters.key;
   const [page, setPage] = usePage(key);
 
-  const { data, isLoading, isError, refetch, isPlaceholderData } = useQuery({
+  const { data, isPending, isError, refetch, isPlaceholderData } = useQuery({
     queryKey: ["job-candidates", key, page],
     queryFn: () => searchCandidates(JSON.parse(key) as CandidateSearch, { page, limit: PAGE_SIZE }),
+    enabled: filters.ready,
     refetchOnMount: "always",
     placeholderData: keepPreviousData
   });
@@ -48,7 +72,7 @@ export default function CandidatesPage() {
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-start gap-3">
           <div className="min-w-0 flex-1">
-            <CandidateFilters value={search} onChange={setSearch} categories={categories} />
+            <CandidateFilters value={search} onChange={filters.set} categories={categories} />
           </div>
           {can("jobs:write") ? (
             <Link href="/recruitment/candidates/new">
@@ -80,7 +104,7 @@ export default function CandidatesPage() {
               </TableRow>
             </TableHeader>
             <TableBody inert={isPlaceholderData || undefined}>
-              {isLoading ? (
+              {isPending ? (
                 <TableRow>
                   <TableCell colSpan={columns} className="py-10 text-center text-muted-foreground">
                     {t("common.loading")}

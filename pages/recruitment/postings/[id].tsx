@@ -43,6 +43,7 @@ import {
   useJobLists,
   word
 } from "@/components/jobs/shared";
+import CompanyDialog from "@/components/jobs/CompanyDialog";
 import AdminLayout from "@/components/Layout/AdminLayout";
 import { wallClock } from "@/components/visa/shared";
 import Pager, { PAGE_SIZE, usePage } from "@/components/Pager";
@@ -319,6 +320,7 @@ export default function PostingPage() {
   const [open, setOpen] = useState<"reject" | "cancel" | null>(null);
   const [reason, setReason] = useState("");
   const [adding, setAdding] = useState(false);
+  const [newCompany, setNewCompany] = useState(false);
   const [appDialog, setAppDialog] = useState<AppDialog | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
@@ -415,6 +417,7 @@ export default function PostingPage() {
         set={set}
         disabled={!editable}
         companies={recruiting.map((c) => ({ value: c.id, label: c.name }))}
+        onNewCompany={editable ? () => setNewCompany(true) : undefined}
         categories={categories
           .filter((c) => c.isActive || c.id === form.category)
           .map((c) => ({ value: c.id, label: lz(c.name) }))}
@@ -435,6 +438,13 @@ export default function PostingPage() {
                 : t("common.save")}
           </Button>
         </div>
+      ) : null}
+      {newCompany ? (
+        <CompanyDialog
+          onClose={() => setNewCompany(false)}
+          // Chosen at once when it recruits (only those are offered here).
+          onSaved={(c) => c.recruits !== false && c.id && set("company", c.id)}
+        />
       ) : null}
     </Card>
   );
@@ -835,7 +845,8 @@ function PostingFields({
   disabled,
   companies,
   categories,
-  isNew
+  isNew,
+  onNewCompany
 }: {
   form: Form;
   set: <K extends keyof Form>(k: K, v: Form[K]) => void;
@@ -843,12 +854,25 @@ function PostingFields({
   companies: { value: string; label: string }[];
   categories: { value: string; label: string }[];
   isNew: boolean;
+  /** Opens the new-company dialog (round 12). */
+  onNewCompany?: () => void;
 }) {
   const { t } = useT();
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <div>
-        <Label className="text-xs">{t("jobs.f.company")} *</Label>
+        <div className="flex items-center justify-between gap-2">
+          <Label className="text-xs">{t("jobs.f.company")} *</Label>
+          {onNewCompany ? (
+            <button
+              type="button"
+              className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
+              onClick={onNewCompany}
+            >
+              {t("jobs.co.newLink")}
+            </button>
+          ) : null}
+        </div>
         <OptionSelect
           aria-label={t("jobs.f.company")}
           disabled={disabled}

@@ -19,6 +19,10 @@ import {
 import { assetUrl } from "@/api/endpoints";
 import AdminLayout from "@/components/Layout/AdminLayout";
 import QueryError from "@/components/QueryError";
+import EquipmentBookingCards, {
+  isEquipmentOrder,
+  useEquipmentStep
+} from "@/components/equipment/BookingCards";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -402,6 +406,8 @@ export default function OrderDetailPage() {
     queryFn: () => getOrder(id),
     enabled: Boolean(id)
   });
+  // Equipment and car rentals: the contract warning, and an equipment booking's return or installation.
+  const equipmentStep = useEquipmentStep(order);
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ["order", id] });
@@ -640,7 +646,7 @@ export default function OrderDetailPage() {
             })
         }
       : canComplete
-        ? {
+        ? (equipmentStep.complete ?? {
             hint: t("ops.order.next.complete"),
             label: t("ops.order.confirmCompleted"),
             busy: isPending,
@@ -653,7 +659,7 @@ export default function OrderDetailPage() {
                 action: t("ops.order.confirmCompleted"),
                 run: () => transition("COMPLETED")
               })
-          }
+          })
         : null;
   const canEditDocuments = canWrite && !closed;
 
@@ -719,6 +725,11 @@ export default function OrderDetailPage() {
               <div className="min-w-0 max-w-prose">
                 <h3 className="text-sm font-medium">{t("ops.order.nextStep")}</h3>
                 <p className="mt-1 text-sm text-muted-foreground">{next.hint}</p>
+                {canDocuments && equipmentStep.contractWarning ? (
+                  <p className="mt-1 text-sm text-amber-700 dark:text-amber-400">
+                    {equipmentStep.contractWarning}
+                  </p>
+                ) : null}
                 {next.needsReference ? (
                   <div className="mt-3 flex max-w-xs flex-col gap-1.5">
                     <Label htmlFor="maxicash-ref" className="text-xs">
@@ -988,8 +999,11 @@ export default function OrderDetailPage() {
               </Card>
             )}
 
+            {/* Equipment and car rentals: contract, invoices, reports; equipment: where it is collected or installed. */}
+            <EquipmentBookingCards order={order} />
+
             {/* A vehicle sale is collected, not delivered: the parking as the customer was told it. */}
-            {order.pickup && (
+            {order.pickup && !isEquipmentOrder(order) && (
               <Card className="gap-0 border-sky-200 p-4 dark:border-sky-900">
                 <h2 className="mb-2 flex items-center gap-2 text-sm font-medium">
                   <CarFront className="size-4 text-sky-600" />
@@ -1335,6 +1349,8 @@ export default function OrderDetailPage() {
           </div>
         </div>
       </div>
+
+      {equipmentStep.dialog}
 
       <AlertDialog
         open={Boolean(confirming)}

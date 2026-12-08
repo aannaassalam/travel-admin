@@ -97,6 +97,17 @@ export const ROUTE_PERMISSIONS: Record<string, Permission | null> = {
   "/duty-free/shops": "inventory:read",
   "/duty-free/shops/[id]": "inventory:read",
   "/duty-free/catalogue": "inventory:read",
+  // Equipment: the equipment and its categories are inventory; the customers'
+  // reports and the usage report (and its print page) are bookings work.
+  "/equipment": "inventory:read",
+  "/equipment/[id]": "inventory:read",
+  "/equipment/categories": "inventory:read",
+  "/equipment/issues": "orders:read",
+  "/equipment/report": "orders:read",
+  "/equipment/report/print": "orders:read",
+  // A booking's contract and an invoice, as print pages.
+  "/bookings/[id]/contract": "orders:read",
+  "/invoices/[id]": "orders:read",
   // E-Visa: applications are bookings work; countries and types are inventory.
   "/e-visa/applications": "orders:read",
   "/e-visa/applications/[id]": "orders:read",
@@ -118,6 +129,7 @@ export const ROUTE_PERMISSIONS: Record<string, Permission | null> = {
   "/recruitment/candidates": "jobs:read",
   "/recruitment/candidates/[id]": "jobs:read",
   "/recruitment/recruiters": "jobs:read",
+  "/recruitment/companies": "jobs:read",
   "/recruitment/stats": "jobs:read",
   "/recruitment/catalogue": "jobs:read",
   "/recruitment/reports/posting/[id]": "jobs:read",
@@ -130,6 +142,7 @@ export const ROUTE_PERMISSIONS: Record<string, Permission | null> = {
   "/reviews": "content:read",
   "/notifications": "notifications:read",
   "/settings": "settings:read",
+  "/settings/contracts": "settings:read",
   "/audit-log": "audit:read",
   "/users": "users:read",
   "/roles": "roles:read",

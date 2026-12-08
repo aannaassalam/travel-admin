@@ -33,6 +33,8 @@ export type PlaceKind =
   | "LANDMARK"
   | "RESTAURANT"
   | "PARKING"
+  | "PROPERTY"
+  | "AGENCY"
   | "OTHER";
 
 /** Blank filters left out, so the URL says only what was chosen. */
@@ -242,7 +244,7 @@ export interface TransferPlace {
   isActive: boolean;
   sortOrder: number;
   /** Copied from a hotel, restaurant or parking: its name and position follow that page. */
-  source?: { kind: "HOTEL" | "RESTAURANT" | "PARKING"; id: string };
+  source?: { kind: "HOTEL" | "RESTAURANT" | "PARKING" | "PROPERTY" | "SUPPLIER"; id: string };
   version: number;
   updatedAt: string;
 }

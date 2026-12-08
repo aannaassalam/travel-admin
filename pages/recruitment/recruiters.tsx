@@ -1,11 +1,13 @@
 import {
+  addRecruiter,
   decideRecruiter,
   listRecruiters,
   revokeRecruiter,
   type Recruiter,
   type RecruiterStatus
 } from "@/api/functions/jobs.api";
-import { jobError, word } from "@/components/jobs/shared";
+import { OptionSelect } from "@/components/Form/OptionSelect";
+import { jobError, useJobLists, word } from "@/components/jobs/shared";
 import AdminLayout from "@/components/Layout/AdminLayout";
 import Pager, { usePaged } from "@/components/Pager";
 import QueryError from "@/components/QueryError";
@@ -35,7 +37,7 @@ import { useT } from "@/lib/i18n/useT";
 import { useCan } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Search } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useState } from "react";
@@ -57,6 +59,7 @@ export default function RecruitersPage() {
   // Refuse or revoke: both want a reason.
   const [asking, setAsking] = useState<{ r: Recruiter; kind: "refuse" | "revoke" } | null>(null);
   const [reason, setReason] = useState("");
+  const [adding, setAdding] = useState(false);
 
   const { data = [], isLoading, isError, refetch } = useQuery({
     queryKey: ["job-recruiters", status, term],
@@ -97,9 +100,17 @@ export default function RecruitersPage() {
             </Link>
           ))}
         </div>
-        <div className="relative max-w-sm">
-          <Search className="absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("jobs.rec.search")} className="ps-9" />
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="relative w-full max-w-sm">
+            <Search className="absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("jobs.rec.search")} className="ps-9" />
+          </div>
+          {canWrite ? (
+            <Button size="sm" className="ms-auto gap-2" onClick={() => setAdding(true)}>
+              <Plus className="size-4" />
+              {t("jobs.rec.add")}
+            </Button>
+          ) : null}
         </div>
 
         <div className="overflow-x-auto rounded-lg border bg-background">
@@ -238,6 +249,87 @@ export default function RecruitersPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      {adding ? (
+        <AddRecruiterDialog
+          onClose={() => setAdding(false)}
+          // Approved at once: show it where it now is.
+          onAdded={() => router.replace("/recruitment/recruiters?status=APPROVED")}
+        />
+      ) : null}
     </AdminLayout>
+  );
+}
+
+/**
+ * The office adds a recruiter itself (round 12): the customer with this phone,
+ * or a new contact without an account, recruiting for the company chosen.
+ * The office's decision, so approved at once.
+ */
+function AddRecruiterDialog({ onClose, onAdded }: { onClose: () => void; onAdded: () => void }) {
+  const { t } = useT();
+  const { recruiting } = useJobLists();
+  const [form, setForm] = useState({ phone: "", firstName: "", lastName: "", email: "", companyId: "", position: "" });
+  const set = (k: keyof typeof form, v: string) => setForm((f) => ({ ...f, [k]: v }));
+  const { mutate: save, isPending } = useMutation({
+    mutationFn: () =>
+      addRecruiter({
+        phone: form.phone.trim(),
+        firstName: form.firstName.trim(),
+        lastName: form.lastName.trim() || undefined,
+        email: form.email.trim() || undefined,
+        companyId: form.companyId,
+        position: form.position.trim()
+      }),
+    meta: { showToast: false },
+    onSuccess: () => {
+      toast.success(t("jobs.rec.added"));
+      onClose();
+      onAdded();
+    },
+    onError: (e) => toast.error(jobError(e, t, t("inv.restaurant.saveFailed")))
+  });
+  const valid = form.phone.trim() && form.firstName.trim() && form.companyId && form.position.trim();
+  const box = (k: keyof typeof form, label: string, props: React.ComponentProps<typeof Input> = {}) => (
+    <div className="flex flex-col gap-1.5">
+      <Label htmlFor={`recruiter-${k}`} className="text-xs">
+        {label}
+      </Label>
+      <Input id={`recruiter-${k}`} value={form[k]} onChange={(e) => set(k, e.target.value)} {...props} />
+    </div>
+  );
+  return (
+    <Dialog open onOpenChange={(o) => !o && !isPending && onClose()}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>{t("jobs.rec.add")}</DialogTitle>
+          <DialogDescription>{t("jobs.rec.addBody")}</DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {box("phone", `${t("common.phone")} *`, { type: "tel", dir: "ltr", placeholder: "+243…", maxLength: 40 })}
+          {box("email", t("common.email"), { type: "email", dir: "ltr", maxLength: 200 })}
+          {box("firstName", `${t("jobs.cand.firstName")} *`, { maxLength: 80 })}
+          {box("lastName", t("jobs.cand.lastName"), { maxLength: 80 })}
+          <div className="flex flex-col gap-1.5">
+            <Label className="text-xs">{t("jobs.f.company")} *</Label>
+            <OptionSelect
+              aria-label={t("jobs.f.company")}
+              placeholder={t("jobs.form.pickCompany")}
+              value={form.companyId}
+              onChange={(v) => set("companyId", v)}
+              options={recruiting.map((c) => ({ value: c.id, label: c.name }))}
+            />
+          </div>
+          {box("position", `${t("jobs.rec.position")} *`, { maxLength: 120 })}
+        </div>
+        <DialogFooter>
+          <Button variant="outline" disabled={isPending} onClick={onClose}>
+            {t("common.cancel")}
+          </Button>
+          <Button disabled={isPending || !valid} onClick={() => save()}>
+            {isPending ? t("inv.restaurant.saving") : t("jobs.rec.addSubmit")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

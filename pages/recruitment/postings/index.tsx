@@ -6,6 +6,7 @@ import {
   refId,
   refName,
   useJobLists,
+  useUrlFilters,
   word
 } from "@/components/jobs/shared";
 import AdminLayout from "@/components/Layout/AdminLayout";
@@ -21,7 +22,6 @@ import {
   TableHeader,
   TableRow
 } from "@/components/ui/table";
-import { useDebounce } from "@/hooks/utils/useDebounce";
 import { formatDate } from "@/lib/functions/format.lib";
 import { lz } from "@/lib/functions/localized.lib";
 import { useT } from "@/lib/i18n/useT";
@@ -30,28 +30,34 @@ import { cn } from "@/lib/utils";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Plus, Search } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/router";
-import { useState } from "react";
+
+/** The queue and the filters, kept in the address (the statistics link here). */
+const FILTERS = ["queue", "q", "company", "category"] as const;
 
 /** Job postings, one queue at a time: the E-Visa list's pattern. "To approve" first. */
 export default function PostingsPage() {
-  const router = useRouter();
   const { t } = useT();
   const { can } = useCan();
-  const queue = (router.query.queue as string) || "to-approve";
-  const [q, setQ] = useState("");
-  const [company, setCompany] = useState("");
-  const [category, setCategory] = useState("");
-  const term = useDebounce(q.trim(), 300);
-  const [page, setPage] = usePage(`${queue}|${term}|${company}|${category}`);
+  const filters = useUrlFilters(FILTERS);
+  const { q = "", company = "", category = "" } = filters.value;
+  // What is asked of the server: the settled filters, the queue "to approve" by default.
+  const asked = JSON.parse(filters.key) as typeof filters.value;
+  const queue = asked.queue || "to-approve";
+  const term = asked.q?.trim() ?? "";
+  const set = (k: (typeof FILTERS)[number], v: string) => filters.set({ ...filters.value, [k]: v });
+  const [page, setPage] = usePage(filters.key);
   const { categories, partners } = useJobLists();
 
-  const { data, isLoading, isError, refetch, isPlaceholderData } = useQuery({
-    queryKey: ["job-postings", queue, term, company, category, page],
+  const { data, isPending, isError, refetch, isPlaceholderData } = useQuery({
+    queryKey: ["job-postings", filters.key, page],
+    enabled: filters.ready,
     // The counts travel with the rows, so a tab never shows a stale number.
     queryFn: async () => {
       const [rows, counts] = await Promise.all([
-        listPostings({ queue, q: term, company, category }, { page, limit: PAGE_SIZE }),
+        listPostings(
+          { queue, q: term, company: asked.company, category: asked.category },
+          { page, limit: PAGE_SIZE }
+        ),
         getPostingQueueCounts().catch(() => undefined)
       ]);
       return { ...rows, counts };
@@ -69,10 +75,11 @@ export default function PostingsPage() {
           {POSTING_QUEUES.map(({ key, label }) => (
             <Link
               key={key}
-              href={`/recruitment/postings?queue=${key}`}
+              // The other filters stay as they are.
+              href={{ pathname: "/recruitment/postings", query: { ...filters.value, queue: key } }}
               className={cn(
                 "rounded-md px-3 py-1.5 text-sm transition-colors",
-                queue === key
+                (filters.value.queue || "to-approve") === key
                   ? "bg-foreground font-medium text-background"
                   : "text-muted-foreground hover:bg-muted"
               )}
@@ -96,7 +103,7 @@ export default function PostingsPage() {
             <Search className="absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={q}
-              onChange={(e) => setQ(e.target.value)}
+              onChange={(e) => set("q", e.target.value)}
               placeholder={t("jobs.list.search")}
               className="ps-9"
             />
@@ -105,17 +112,19 @@ export default function PostingsPage() {
             className="w-56"
             aria-label={t("jobs.f.company")}
             value={company}
-            onChange={setCompany}
+            onChange={(v) => set("company", v)}
             options={[
               { value: "", label: t("jobs.list.allCompanies") },
-              ...partners.filter((p) => p.recruits).map((p) => ({ value: p.id, label: p.name }))
+              ...partners
+                .filter((p) => p.recruits || p.id === company)
+                .map((p) => ({ value: p.id, label: p.name }))
             ]}
           />
           <OptionSelect
             className="w-56"
             aria-label={t("jobs.f.category")}
             value={category}
-            onChange={setCategory}
+            onChange={(v) => set("category", v)}
             options={[
               { value: "", label: t("jobs.filter.allCategories") },
               ...categories.map((c) => ({ value: c.id, label: lz(c.name) }))
@@ -142,7 +151,7 @@ export default function PostingsPage() {
               </TableRow>
             </TableHeader>
             <TableBody inert={isPlaceholderData || undefined}>
-              {isLoading ? (
+              {isPending ? (
                 <TableRow>
                   <TableCell colSpan={columns} className="py-10 text-center text-muted-foreground">
                     {t("common.loading")}
@@ -157,7 +166,7 @@ export default function PostingsPage() {
               ) : !data?.items.length ? (
                 <TableRow>
                   <TableCell colSpan={columns} className="py-10 text-center text-sm text-muted-foreground">
-                    {term || company || category ? t("ops.bookings.noMatch") : t("jobs.list.empty")}
+                    {term || asked.company || asked.category ? t("ops.bookings.noMatch") : t("jobs.list.empty")}
                   </TableCell>
                 </TableRow>
               ) : (

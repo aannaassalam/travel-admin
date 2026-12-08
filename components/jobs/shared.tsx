@@ -14,6 +14,7 @@ import { listJobCompanies } from "@/api/functions/jobs.api";
 import { OptionSelect } from "@/components/Form/OptionSelect";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { useDebounce } from "@/hooks/utils/useDebounce";
 import { formatDateTime } from "@/lib/functions/format.lib";
 import { lz } from "@/lib/functions/localized.lib";
 import type { TranslationKey } from "@/lib/i18n/messages";
@@ -23,6 +24,8 @@ import { cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import type { AxiosError } from "axios";
 import { Search } from "lucide-react";
+import { useRouter } from "next/router";
+import { useEffect, useRef, useState } from "react";
 
 /** The words, chips, lists and small helpers the recruitment screens share. */
 
@@ -194,6 +197,53 @@ export function useJobLists() {
   };
 }
 
+/**
+ * Filters kept in the address (round 12): read from it on arrival (a
+ * statistics link, back and forward) and written back as they change, so a
+ * filtered list can be reopened or shared. Blank filters stay out of it.
+ *
+ * Typing stays in local state and reaches the address 300 ms after the last
+ * key, as it reaches the server: a box bound to the address itself would lose
+ * keys while the router catches up. `key` is the settled filters (for the
+ * query key); `ready` is false until the address has been read and typing has
+ * settled, so nothing is fetched unfiltered first.
+ */
+export function useUrlFilters<K extends string>(keys: readonly K[]) {
+  type Filters = Partial<Record<K, string>>;
+  const router = useRouter();
+  const pick = (o: Record<string, unknown>) =>
+    Object.fromEntries(
+      keys.flatMap((k) => (typeof o[k] === "string" && o[k] ? [[k, o[k] as string]] : []))
+    ) as Filters;
+  const [value, setValue] = useState<Filters>({});
+  const [loaded, setLoaded] = useState(false);
+  // The address as this page last wrote or read it: a change from elsewhere differs.
+  const seen = useRef<string | null>(null);
+  const inUrl = JSON.stringify(pick(router.query));
+  useEffect(() => {
+    if (!router.isReady || inUrl === seen.current) return;
+    seen.current = inUrl;
+    setValue(JSON.parse(inUrl));
+    setLoaded(true);
+  }, [router.isReady, inUrl]);
+
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const set = (next: Filters) => {
+    setValue(next);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      const query = pick(next);
+      seen.current = JSON.stringify(query);
+      router.replace({ pathname: router.pathname, query }, undefined, { shallow: true, scroll: false });
+    }, 300);
+  };
+
+  const now = JSON.stringify(pick(value));
+  const key = useDebounce(now, 300);
+  return { value, set, key, ready: loaded && key === now };
+}
+
 /** The candidate search's filters, every one the API takes. */
 export function CandidateFilters({
   value,
@@ -310,6 +360,29 @@ export function CandidateFilters({
             { value: "", label: t("jobs.filter.activeYes") },
             { value: "false", label: t("jobs.filter.activeNo") },
             { value: "all", label: t("jobs.filter.activeAll") }
+          ]}
+        />
+        {/* Round 12: what the statistics count, so their links land on a visible filter. */}
+        <OptionSelect
+          size="sm"
+          aria-label={t("jobs.filter.stage")}
+          value={value.stage ?? ""}
+          onChange={(v) => set("stage", v)}
+          options={[
+            { value: "", label: t("jobs.filter.anyStage") },
+            { value: "evaluation", label: t("jobs.stats.inEvaluation") },
+            { value: "negotiation", label: t("jobs.stats.inNegotiation") },
+            { value: "hired", label: word(t, "stage", "HIRED") }
+          ]}
+        />
+        <OptionSelect
+          size="sm"
+          aria-label={t("jobs.blacklisted")}
+          value={value.blacklisted ?? ""}
+          onChange={(v) => set("blacklisted", v)}
+          options={[
+            { value: "", label: t("jobs.filter.blacklistAny") },
+            { value: "true", label: t("jobs.filter.blacklistOnly") }
           ]}
         />
       </div>

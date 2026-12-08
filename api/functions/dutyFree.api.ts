@@ -27,7 +27,11 @@ export interface DutyFreeShop {
   name: Localized;
   description: Localized;
   slug: string;
-  /** Category ids, one or more (2026-11-27); a shop from before lists its one category. */
+  /**
+   * Category ids. Round 12: the ones its products are in, derived by the
+   * server (a product's own, else the shop's old ones for a product from
+   * before); no longer edited on the shop.
+   */
   categories: string[];
   city: string;
   address: string;
@@ -57,6 +61,10 @@ export interface DutyFreeProduct {
   videoUrl?: string;
   /** The "in stock" switch: apart from the status, like a dish's Available. */
   isAvailable: boolean;
+  /** Round 12: the one category it is listed under (required on save). */
+  category?: string | null;
+  /** True when `category` is only its shop's, for a product from before round 12: to confirm. */
+  categoryFromShop?: boolean;
   sortOrder: number;
   status: string;
   version: number;

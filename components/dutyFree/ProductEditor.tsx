@@ -1,8 +1,10 @@
 import {
   createProduct,
   deleteProduct,
+  listDutyFree,
   setProductStatus,
   updateProduct,
+  type DutyFreeCategory,
   type DutyFreeProduct,
   type DutyFreeStatusAction
 } from "@/api/functions/dutyFree.api";
@@ -10,6 +12,7 @@ import DeleteButton from "@/components/DeleteButton";
 import AssetImage from "@/components/Form/AssetImage";
 import ImageUploader from "@/components/Form/ImageUploader";
 import LocalizedInput, { type Localized } from "@/components/Form/LocalizedInput";
+import { OptionSelect } from "@/components/Form/OptionSelect";
 import MoneyInput, { formToMoney, moneyToForm } from "@/components/Form/MoneyInput";
 import PromotionFields, {
   onePrice,
@@ -23,15 +26,17 @@ import { message } from "@/components/Transfers/transfers.lib";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { formatMoney } from "@/lib/functions/format.lib";
 import { label, LISTING_STATUS } from "@/lib/functions/labels.lib";
 import { lz } from "@/lib/functions/localized.lib";
 import { useT } from "@/lib/i18n/useT";
 import { useCan } from "@/lib/permissions";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AxiosError } from "axios";
 import { Film, Pencil, Plus } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -40,6 +45,10 @@ import { toast } from "sonner";
  * under it with its switches, a product edited in place. Unlike a dish, a
  * product has several photos and a short video, both saved the moment they are
  * uploaded (there is no Save button down here), and no section.
+ *
+ * Round 12: each product sits in one category (the website lists a category's
+ * products, not its shops'). One from before has none of its own: it opens
+ * with its shop's, marked "to confirm" until saved.
  */
 
 /** A product as its boxes hold it: the add row and the edit form alike. */
@@ -48,6 +57,10 @@ interface ProductDraft {
   description: Localized;
   sell: Record<string, string>;
   cost: Record<string, string>;
+  /** A DutyFreeCategory id; required. */
+  category: string;
+  /** Prefilled from the shop (a product from before round 12): not yet the product's own. */
+  toConfirm?: boolean;
   /** Only in the edit form: a promotion is put on a product once it exists. */
   promo?: PromotionDraft;
 }
@@ -57,21 +70,26 @@ const emptyDraft = () => ({
   description: {} as Localized,
   sell: moneyToForm(),
   cost: moneyToForm(),
+  category: "",
   images: [] as string[],
   videoUrl: ""
 });
 
-/** Name, prices and description on a three-column grid; `action` ends the first row. */
+/** Name, category, prices and description on a three-column grid; `action` ends the first row. */
 function ProductFields({
   draft,
   onChange,
-  action
+  action,
+  categories
 }: {
   draft: ProductDraft;
   onChange: (next: ProductDraft) => void;
   action: React.ReactNode;
+  categories?: DutyFreeCategory[];
 }) {
   const { t } = useT();
+  // Switched-off categories are not offered, except the product's own.
+  const options = (categories ?? []).filter((c) => c.isActive || c.id === draft.category);
   return (
     <>
       <div className="lg:col-span-2">
@@ -84,6 +102,39 @@ function ProductFields({
         />
       </div>
       {action}
+      <div>
+        <div className="flex items-center justify-between gap-2">
+          <Label className="text-xs">
+            {t("df.product.category")} *
+            {draft.toConfirm ? (
+              <Badge variant="outline" className="ms-2 border-amber-400 text-amber-700 dark:text-amber-400">
+                {t("df.product.toConfirm")}
+              </Badge>
+            ) : null}
+          </Label>
+          <Link
+            href="/duty-free/catalogue?tab=categories"
+            className="text-xs text-muted-foreground underline underline-offset-2"
+          >
+            {t("df.shop.editCategories")}
+          </Link>
+        </div>
+        <OptionSelect
+          aria-label={t("df.product.category")}
+          placeholder={t("df.product.pickCategory")}
+          value={draft.category}
+          onChange={(category) => onChange({ ...draft, category, toConfirm: false })}
+          options={options.map((c) => ({
+            value: c.id,
+            label: c.isActive ? lz(c.name) : `${lz(c.name)} (${t("vs.cat.off")})`
+          }))}
+        />
+        {draft.toConfirm ? (
+          <p className="mt-1 text-[11px] text-amber-700 dark:text-amber-400">{t("df.product.toConfirmHint")}</p>
+        ) : categories && !options.length ? (
+          <p className="mt-1 text-[11px] text-muted-foreground">{t("df.shop.noCategories")}</p>
+        ) : null}
+      </div>
       <MoneyInput
         label={t("inv.restaurant.sellPrice")}
         value={draft.sell}
@@ -139,6 +190,13 @@ export default function ProductEditor({
   // Every product, one archived before too (no Archive now, 2026-11-09): it
   // reads as inactive, and publishing brings it back.
   const page = usePaged(products);
+  const { data: categoryList } = useQuery({
+    queryKey: ["df-list", "categories"],
+    queryFn: () => listDutyFree("categories"),
+    staleTime: 60 * 1000
+  });
+  const categories = categoryList?.items;
+  const categoryName = (id?: string | null) => lz(categories?.find((c) => c.id === id)?.name);
 
   const [draft, setDraft] = useState(emptyDraft);
   const { mutate: add, isPending: adding } = useMutation({
@@ -148,13 +206,15 @@ export default function ProductEditor({
         description: draft.description,
         sellPrice: formToMoney(draft.sell),
         costPrice: formToMoney(draft.cost),
+        category: draft.category,
         images: draft.images,
         videoUrl: draft.videoUrl,
         sortOrder: products.length
       }),
     meta: { showToast: false },
     onSuccess: () => {
-      setDraft(emptyDraft());
+      // The next product is most often of the same category.
+      setDraft((d) => ({ ...emptyDraft(), category: d.category }));
       toast.success(t("df.product.added"));
     },
     onError
@@ -190,6 +250,8 @@ export default function ProductEditor({
         description: p.description ?? {},
         sell: moneyToForm(p.sellPrice),
         cost: moneyToForm(p.costPrice),
+        category: p.category ?? "",
+        toConfirm: Boolean(p.category && p.categoryFromShop),
         promo: p.promoCompareAtPrice?.CDF
           ? {
               old: { promoCompareAtPrice: moneyToForm(p.promoCompareAtPrice) },
@@ -206,6 +268,8 @@ export default function ProductEditor({
         // A blank box ({}) leaves that price as it was.
         sellPrice: formToMoney(d.sell),
         costPrice: formToMoney(d.cost),
+        // Saving makes even a prefilled one the product's own.
+        category: d.category,
         ...(d.promo ? promotionBody(d.promo) : {}),
         version: item.version
       }),
@@ -255,11 +319,19 @@ export default function ProductEditor({
           <p className="text-sm font-medium lg:col-span-3">{t("df.product.new")}</p>
           <ProductFields
             draft={draft}
+            categories={categories}
             onChange={(next) => setDraft((d) => ({ ...d, ...next }))}
             action={
               <Button
                 className="gap-2"
-                disabled={adding || uploads > 0 || !draft.name.fr?.trim() || !draft.sell.CDF || !draft.cost.CDF}
+                disabled={
+                  adding ||
+                  uploads > 0 ||
+                  !draft.name.fr?.trim() ||
+                  !draft.category ||
+                  !draft.sell.CDF ||
+                  !draft.cost.CDF
+                }
                 onClick={() => add()}
               >
                 <Plus className="size-4" />
@@ -301,6 +373,18 @@ export default function ProductEditor({
                 <p className="flex items-center gap-2 truncate font-medium">
                   {lz(p.name)}
                   {p.videoUrl ? <Film className="size-3.5 shrink-0 text-muted-foreground" /> : null}
+                </p>
+                <p className="flex items-center gap-2 text-xs text-muted-foreground">
+                  {categoryName(p.category) || t("df.product.noCategory")}
+                  {p.categoryFromShop ? (
+                    <Badge
+                      variant="outline"
+                      className="border-amber-400 px-1.5 py-0 text-[10px] text-amber-700 dark:text-amber-400"
+                      title={t("df.product.toConfirmHint")}
+                    >
+                      {t("df.product.toConfirm")}
+                    </Badge>
+                  ) : null}
                 </p>
                 {typeof p.sellPrice?.USD === "number" ? (
                   <p className="text-xs text-amber-700 tabular-nums dark:text-amber-400">
@@ -367,11 +451,12 @@ export default function ProductEditor({
                 <div className="grid w-full items-end gap-3 rounded-lg border bg-muted/30 p-3 lg:grid-cols-[1fr_1fr_auto]">
                   <ProductFields
                     draft={editing.draft}
+                    categories={categories}
                     onChange={(next) => setEditing((ed) => ed && { ...ed, draft: next })}
                     action={
                       <div className="flex gap-2">
                         <Button
-                          disabled={!editing.draft.name.fr?.trim() || saving}
+                          disabled={!editing.draft.name.fr?.trim() || !editing.draft.category || saving}
                           onClick={() => save(editing)}
                         >
                           {saving ? t("inv.restaurant.saving") : t("common.save")}

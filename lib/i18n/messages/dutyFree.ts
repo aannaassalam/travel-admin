@@ -13,7 +13,7 @@ export const en = {
   "nav.dutyFree.catalogue": "Categories & delivery points",
 
   // --- shops list
-  "df.shops.description": "Each shop sits in one category: the website shows the categories, then every product in them.",
+  "df.shops.description": "Each product sits in one category: the website shows the categories, then their products, with a filter by shop.",
   "df.shops.new": "New shop",
   "df.shops.col.shop": "Shop",
   "df.shops.col.category": "Categories",
@@ -27,7 +27,7 @@ export const en = {
 
   // --- shop page
   "df.shop.title": "Shop",
-  "df.shop.pageDescription": "The shop, its category and its products. Customers browse the category and see every shop's products in it.",
+  "df.shop.pageDescription": "The shop and its products, each in its own category. Customers browse a category and see every shop's products in it.",
   "df.shop.created": "Shop created — add its products, then publish it",
   "df.shop.category": "Categories",
   "df.shop.chooseCategory": "Tick at least one category",
@@ -123,7 +123,7 @@ export const fr: Record<Key, string> = {
   "nav.dutyFree.shops": "Boutiques",
   "nav.dutyFree.catalogue": "Catégories et points de livraison",
 
-  "df.shops.description": "Chaque boutique est dans une catégorie : le site montre les catégories, puis tous les produits qu’elles contiennent.",
+  "df.shops.description": "Chaque produit est dans une catégorie : le site montre les catégories, puis leurs produits, avec un filtre par boutique.",
   "df.shops.new": "Nouvelle boutique",
   "df.shops.col.shop": "Boutique",
   "df.shops.col.category": "Catégories",
@@ -136,7 +136,7 @@ export const fr: Record<Key, string> = {
   "df.shop.deleteConsequence": "Ses produits partent avec elle. Les commandes déjà passées gardent leurs propres détails.",
 
   "df.shop.title": "Boutique",
-  "df.shop.pageDescription": "La boutique, sa catégorie et ses produits. Les clients parcourent la catégorie et y voient les produits de toutes les boutiques.",
+  "df.shop.pageDescription": "La boutique et ses produits, chacun dans sa catégorie. Les clients parcourent une catégorie et y voient les produits de toutes les boutiques.",
   "df.shop.created": "Boutique créée — ajoutez ses produits, puis publiez-la",
   "df.shop.category": "Catégories",
   "df.shop.chooseCategory": "Cochez au moins une catégorie",
@@ -227,7 +227,7 @@ export const pt: Lang = {
   "nav.dutyFree.shops": "Lojas",
   "nav.dutyFree.catalogue": "Categorias e pontos de entrega",
 
-  "df.shops.description": "Cada loja pertence a uma categoria: o site mostra as categorias e depois todos os produtos nelas.",
+  "df.shops.description": "Cada produto pertence a uma categoria: o site mostra as categorias e depois os seus produtos, com um filtro por loja.",
   "df.shops.new": "Nova loja",
   "df.shops.col.shop": "Loja",
   "df.shops.col.category": "Categorias",
@@ -240,7 +240,7 @@ export const pt: Lang = {
   "df.shop.deleteConsequence": "Os seus produtos vão com ela. As encomendas já feitas mantêm os seus próprios dados.",
 
   "df.shop.title": "Loja",
-  "df.shop.pageDescription": "A loja, a sua categoria e os seus produtos. Os clientes percorrem a categoria e veem os produtos de todas as lojas nela.",
+  "df.shop.pageDescription": "A loja e os seus produtos, cada um na sua categoria. Os clientes percorrem uma categoria e veem os produtos de todas as lojas nela.",
   "df.shop.created": "Loja criada — adicione os produtos e depois publique-a",
   "df.shop.category": "Categorias",
   "df.shop.chooseCategory": "Marque pelo menos uma categoria",
@@ -331,7 +331,7 @@ export const es: Lang = {
   "nav.dutyFree.shops": "Tiendas",
   "nav.dutyFree.catalogue": "Categorías y puntos de entrega",
 
-  "df.shops.description": "Cada tienda está en una categoría: la web muestra las categorías y luego todos sus productos.",
+  "df.shops.description": "Cada producto está en una categoría: la web muestra las categorías y luego sus productos, con un filtro por tienda.",
   "df.shops.new": "Nueva tienda",
   "df.shops.col.shop": "Tienda",
   "df.shops.col.category": "Categorías",
@@ -344,7 +344,7 @@ export const es: Lang = {
   "df.shop.deleteConsequence": "Sus productos se van con ella. Los pedidos ya realizados conservan sus propios datos.",
 
   "df.shop.title": "Tienda",
-  "df.shop.pageDescription": "La tienda, su categoría y sus productos. Los clientes recorren la categoría y ven los productos de todas sus tiendas.",
+  "df.shop.pageDescription": "La tienda y sus productos, cada uno en su categoría. Los clientes recorren una categoría y ven los productos de todas las tiendas.",
   "df.shop.created": "Tienda creada — añada sus productos y luego publíquela",
   "df.shop.category": "Categorías",
   "df.shop.chooseCategory": "Marque al menos una categoría",
@@ -435,7 +435,7 @@ export const zh: Lang = {
   "nav.dutyFree.shops": "店铺",
   "nav.dutyFree.catalogue": "类别与配送点",
 
-  "df.shops.description": "每家店铺属于一个类别：网站先展示类别，再展示其中的所有商品。",
+  "df.shops.description": "每件商品属于一个类别：网站先展示类别，再展示其中的商品，并可按店铺筛选。",
   "df.shops.new": "新建店铺",
   "df.shops.col.shop": "店铺",
   "df.shops.col.category": "类别",
@@ -448,7 +448,7 @@ export const zh: Lang = {
   "df.shop.deleteConsequence": "其商品将一并删除。已下的订单保留各自的信息。",
 
   "df.shop.title": "店铺",
-  "df.shop.pageDescription": "店铺、其类别及其商品。客户浏览类别时，可以看到其中所有店铺的商品。",
+  "df.shop.pageDescription": "店铺及其商品，每件商品各有类别。客户浏览类别时，可以看到其中所有店铺的商品。",
   "df.shop.created": "店铺已创建 — 请添加商品，然后发布",
   "df.shop.category": "类别",
   "df.shop.chooseCategory": "请至少勾选一个类别",
@@ -539,7 +539,7 @@ export const ar: Lang = {
   "nav.dutyFree.shops": "المتاجر",
   "nav.dutyFree.catalogue": "الفئات ونقاط التسليم",
 
-  "df.shops.description": "كل متجر ينتمي إلى فئة واحدة: يعرض الموقع الفئات، ثم كل المنتجات فيها.",
+  "df.shops.description": "كل منتج ينتمي إلى فئة واحدة: يعرض الموقع الفئات، ثم منتجاتها، مع تصفية حسب المتجر.",
   "df.shops.new": "متجر جديد",
   "df.shops.col.shop": "المتجر",
   "df.shops.col.category": "الفئات",
@@ -552,7 +552,7 @@ export const ar: Lang = {
   "df.shop.deleteConsequence": "تُحذف منتجاته معه. تحتفظ الطلبات السابقة بتفاصيلها.",
 
   "df.shop.title": "المتجر",
-  "df.shop.pageDescription": "المتجر وفئته ومنتجاته. يتصفح العملاء الفئة ويرون فيها منتجات كل المتاجر.",
+  "df.shop.pageDescription": "المتجر ومنتجاته، لكل منتج فئته. يتصفح العملاء الفئة ويرون فيها منتجات كل المتاجر.",
   "df.shop.created": "تم إنشاء المتجر — أضف منتجاته ثم انشره",
   "df.shop.category": "الفئات",
   "df.shop.chooseCategory": "اختر فئة واحدة على الأقل",
@@ -643,7 +643,7 @@ export const ru: Lang = {
   "nav.dutyFree.shops": "Магазины",
   "nav.dutyFree.catalogue": "Категории и пункты доставки",
 
-  "df.shops.description": "Каждый магазин входит в одну категорию: сайт показывает категории, а затем все товары в них.",
+  "df.shops.description": "Каждый товар входит в одну категорию: сайт показывает категории, а затем их товары с фильтром по магазину.",
   "df.shops.new": "Новый магазин",
   "df.shops.col.shop": "Магазин",
   "df.shops.col.category": "Категории",
@@ -656,7 +656,7 @@ export const ru: Lang = {
   "df.shop.deleteConsequence": "Его товары удаляются вместе с ним. Уже оформленные заказы сохраняют свои данные.",
 
   "df.shop.title": "Магазин",
-  "df.shop.pageDescription": "Магазин, его категория и товары. Клиенты просматривают категорию и видят в ней товары всех магазинов.",
+  "df.shop.pageDescription": "Магазин и его товары, у каждого своя категория. Клиенты просматривают категорию и видят в ней товары всех магазинов.",
   "df.shop.created": "Магазин создан — добавьте товары, затем опубликуйте его",
   "df.shop.category": "Категории",
   "df.shop.chooseCategory": "Отметьте хотя бы одну категорию",

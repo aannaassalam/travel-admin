@@ -2,7 +2,6 @@ import { listLocations } from "@/api/functions/admin.api";
 import {
   deleteShop,
   getShop,
-  listDutyFree,
   saveShop,
   setShopStatus,
   type DutyFreeStatusAction
@@ -19,7 +18,6 @@ import { message } from "@/components/Transfers/transfers.lib";
 import { STATUS_DONE, StatusActions, StatusBadge } from "@/components/VehicleSales/shared";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useLeaveGuard, useUnsaved } from "@/hooks/useUnsaved";
@@ -36,6 +34,9 @@ import { toast } from "sonner";
 /**
  * A Duty Free shop and its products on one screen, as the restaurant editor:
  * details on top, the products under them once the shop exists.
+ *
+ * Round 12: no categories here any more. Each product carries its own (the
+ * product editor below); the shops list shows the ones its products are in.
  */
 export default function ShopFormPage() {
   const { query } = useRouter();
@@ -58,8 +59,6 @@ function ShopForm() {
   // Charged once per shop in an order, whatever the products (the delivery fee is apart).
   const [processingFee, setProcessingFee] = useState<Record<string, string>>({});
   const [form, setForm] = useState({ city: "", address: "", phone: "" });
-  // One or more: the shop's products are listed under each (2026-11-27).
-  const [shopCategories, setShopCategories] = useState<string[]>([]);
   // A product's video on its way: the page waits for it (see VideoField's onBusy).
   const [videoBusy, setVideoBusy] = useState(false);
 
@@ -75,11 +74,6 @@ function ShopForm() {
     queryFn: listLocations,
     staleTime: 5 * 60 * 1000
   });
-  const { data: categories } = useQuery({
-    queryKey: ["df-list", "categories"],
-    queryFn: () => listDutyFree("categories"),
-    staleTime: 60 * 1000
-  });
 
   // Opened once THIS visit has read the record (see the restaurant form).
   const [opened, setOpened] = useState(false);
@@ -93,7 +87,6 @@ function ShopForm() {
     setDescription(toLocalized(shop.description));
     setImages(shop.images ?? []);
     setProcessingFee(moneyToForm(shop.processingFee));
-    setShopCategories(shop.categories ?? []);
     setForm({
       city: shop.city ?? "",
       address: shop.address ?? "",
@@ -106,11 +99,6 @@ function ShopForm() {
     setForm((f) => ({ ...f, [k]: v }));
     setDirty(true);
   };
-  // As a parking's vehicle types: one tick box per category.
-  const toggleCategory = (categoryId: string, on: boolean) => {
-    setShopCategories((cs) => (on ? [...cs, categoryId] : cs.filter((x) => x !== categoryId)));
-    setDirty(true);
-  };
   const onError = (e: unknown) => toast.error(message(e, t("inv.restaurant.saveFailed")));
 
   const { mutate: save, isPending } = useMutation({
@@ -119,7 +107,7 @@ function ShopForm() {
       const saved = await saveShop(isNew ? undefined : id, {
         name,
         description,
-        categories: shopCategories,
+        // No `categories`: the server keeps a shop's old ones for its products from before.
         city: form.city,
         address: form.address.trim(),
         phone: form.phone.trim(),
@@ -177,10 +165,6 @@ function ShopForm() {
   }
 
   const places = (locations?.items ?? []).filter((l) => l.isActive);
-  // Switched-off categories are not offered, except those already ticked.
-  const categoryOptions = (categories?.items ?? []).filter(
-    (c) => c.isActive || shopCategories.includes(c.id)
-  );
   const blockers = shop?.publishBlockers ?? [];
 
   return (
@@ -205,7 +189,7 @@ function ShopForm() {
           {shop ? <StatusBadge value={shop.status} /> : null}
           {canWrite ? (
             <Button
-              disabled={isPending || videoBusy || !name.fr?.trim() || !form.city || !shopCategories.length}
+              disabled={isPending || videoBusy || !name.fr?.trim() || !form.city}
               onClick={() => save()}
             >
               {isPending ? t("inv.restaurant.saving") : t("common.save")}
@@ -267,38 +251,6 @@ function ShopForm() {
             value={description}
             onChange={(v) => { setDescription(v); setDirty(true); }}
           />
-          <div>
-            <div className="flex items-center justify-between gap-2">
-              <Label className="text-xs">{t("df.shop.category")} *</Label>
-              <Link
-                href="/duty-free/catalogue?tab=categories"
-                className="text-xs text-muted-foreground underline underline-offset-2"
-              >
-                {t("df.shop.editCategories")}
-              </Link>
-            </div>
-            {categoryOptions.length ? (
-              <div role="group" aria-label={t("df.shop.category")} className="mt-1.5 grid gap-2 sm:grid-cols-2">
-                {categoryOptions.map((c) => (
-                  <label key={c.id} className="flex items-center gap-2 text-sm">
-                    <Checkbox
-                      disabled={!canWrite}
-                      checked={shopCategories.includes(c.id)}
-                      onCheckedChange={(v) => toggleCategory(c.id, v === true)}
-                    />
-                    {c.isActive ? lz(c.name) : `${lz(c.name)} (${t("vs.cat.off")})`}
-                  </label>
-                ))}
-              </div>
-            ) : null}
-            <p className="mt-1 text-[11px] text-muted-foreground">
-              {categories && !categoryOptions.length
-                ? t("df.shop.noCategories")
-                : shopCategories.length
-                  ? t("df.shop.categoryHint")
-                  : t("df.shop.chooseCategory")}
-            </p>
-          </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <Label className="text-xs">{t("common.city")} *</Label>

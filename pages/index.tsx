@@ -56,7 +56,8 @@ import {
   MessageSquareWarning,
   Stamp,
   Briefcase,
-  UserCheck
+  UserCheck,
+  Wrench
 } from "lucide-react";
 import type { AxiosError } from "axios";
 import dynamic from "next/dynamic";
@@ -388,6 +389,14 @@ export default function DashboardPage() {
       icon: UserCheck,
       tone: "text-amber-600 dark:text-amber-400",
       href: "/recruitment/recruiters?status=PENDING"
+    },
+    {
+      key: "equipmentIssuesOpen",
+      label: t("eq.dash.issues"),
+      hint: t("eq.dash.issuesHint"),
+      icon: Wrench,
+      tone: "text-amber-600 dark:text-amber-400",
+      href: "/equipment/issues?status=OPEN"
     },
     {
       key: "failedPayments24h",

@@ -1,8 +1,8 @@
-import { getCompanyReport, getJobStats } from "@/api/functions/jobs.api";
+import { getCompanyReport, getJobStats, type Ref } from "@/api/functions/jobs.api";
 import DateField from "@/components/DateField";
 import { OptionSelect } from "@/components/Form/OptionSelect";
 import { companySections, downloadXlsx, ReportTables } from "@/components/jobs/reports";
-import { jobError, refName, useJobLists } from "@/components/jobs/shared";
+import { jobError, refId, refName, useJobLists } from "@/components/jobs/shared";
 import AdminLayout from "@/components/Layout/AdminLayout";
 import QueryError from "@/components/QueryError";
 import { Button } from "@/components/ui/button";
@@ -24,13 +24,18 @@ import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 
-const TILES: { key: "registered" | "unemployed" | "inEvaluation" | "inNegotiation" | "employed" | "blacklisted"; label: TranslationKey; hint: TranslationKey }[] = [
-  { key: "registered", label: "jobs.stats.registered", hint: "jobs.stats.registeredHint" },
-  { key: "unemployed", label: "jobs.stats.unemployed", hint: "jobs.stats.unemployedHint" },
-  { key: "inEvaluation", label: "jobs.stats.inEvaluation", hint: "jobs.stats.inEvaluationHint" },
-  { key: "inNegotiation", label: "jobs.stats.inNegotiation", hint: "jobs.stats.inNegotiationHint" },
-  { key: "employed", label: "jobs.stats.employed", hint: "jobs.stats.employedHint" },
-  { key: "blacklisted", label: "jobs.stats.blacklisted", hint: "jobs.stats.blacklistedHint" }
+/**
+ * Each tile opens the candidates it counts (round 12). The counts take every
+ * profile, open to offers or not, so each link asks for `active=all` too.
+ */
+const CANDIDATES = "/recruitment/candidates?active=all";
+const TILES: { key: "registered" | "unemployed" | "inEvaluation" | "inNegotiation" | "employed" | "blacklisted"; label: TranslationKey; hint: TranslationKey; href: string }[] = [
+  { key: "registered", label: "jobs.stats.registered", hint: "jobs.stats.registeredHint", href: CANDIDATES },
+  { key: "unemployed", label: "jobs.stats.unemployed", hint: "jobs.stats.unemployedHint", href: `${CANDIDATES}&employment=UNEMPLOYED` },
+  { key: "inEvaluation", label: "jobs.stats.inEvaluation", hint: "jobs.stats.inEvaluationHint", href: `${CANDIDATES}&stage=evaluation` },
+  { key: "inNegotiation", label: "jobs.stats.inNegotiation", hint: "jobs.stats.inNegotiationHint", href: `${CANDIDATES}&stage=negotiation` },
+  { key: "employed", label: "jobs.stats.employed", hint: "jobs.stats.employedHint", href: `${CANDIDATES}&employment=EMPLOYED` },
+  { key: "blacklisted", label: "jobs.stats.blacklisted", hint: "jobs.stats.blacklistedHint", href: `${CANDIDATES}&blacklisted=true` }
 ];
 
 const yearStart = () => `${new Date().getFullYear()}-01-01`;
@@ -79,11 +84,13 @@ export default function JobStatsPage() {
           <>
             <section className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
               {TILES.map((tile) => (
-                <Card key={tile.key} className="gap-0 p-4">
-                  <p className="text-sm font-medium leading-tight">{t(tile.label)}</p>
-                  <p className="mt-2 text-2xl font-semibold tabular-nums">{isLoading ? "…" : (s?.[tile.key] ?? 0)}</p>
-                  <p className="mt-1 text-[11px] leading-snug text-muted-foreground">{t(tile.hint)}</p>
-                </Card>
+                <Link key={tile.key} href={tile.href} className="rounded-xl">
+                  <Card className="h-full gap-0 p-4 transition-colors hover:bg-muted/50">
+                    <p className="text-sm font-medium leading-tight">{t(tile.label)}</p>
+                    <p className="mt-2 text-2xl font-semibold tabular-nums">{isLoading ? "…" : (s?.[tile.key] ?? 0)}</p>
+                    <p className="mt-1 text-[11px] leading-snug text-muted-foreground">{t(tile.hint)}</p>
+                  </Card>
+                </Link>
               ))}
             </section>
 
@@ -141,8 +148,22 @@ export default function JobStatsPage() {
                         s.byCategory.map((c, i) => (
                           <TableRow key={i}>
                             <TableCell className="font-medium">{refName(c.category) || "—"}</TableCell>
-                            <TableCell className="text-end tabular-nums">{c.profiles}</TableCell>
-                            <TableCell className="text-end tabular-nums">{c.openPostings}</TableCell>
+                            <TableCell className="text-end tabular-nums">
+                              <Link
+                                href={`${CANDIDATES}&category=${refId(c.category as Ref)}`}
+                                className="underline-offset-2 hover:underline"
+                              >
+                                {c.profiles}
+                              </Link>
+                            </TableCell>
+                            <TableCell className="text-end tabular-nums">
+                              <Link
+                                href={`/recruitment/postings?queue=open&category=${refId(c.category as Ref)}`}
+                                className="underline-offset-2 hover:underline"
+                              >
+                                {c.openPostings}
+                              </Link>
+                            </TableCell>
                             <TableCell className="text-end tabular-nums">{c.hires}</TableCell>
                           </TableRow>
                         ))

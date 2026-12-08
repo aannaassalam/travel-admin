@@ -1,5 +1,5 @@
 import axiosInstance from "@/api/axiosInstance";
-import type { Localized, Money, PageParams, Paged } from "@/api/functions/admin.api";
+import type { Localized, Money, PageParams, Paged, StoredFile } from "@/api/functions/admin.api";
 
 /**
  * Recruitment ("Job Posting"): job categories, company types, recruiters,
@@ -426,10 +426,50 @@ export const saveJobConfig = async (kind: JobListKind, id: string | undefined, b
     : await axiosInstance.post(`/jobs/${kind}`, body)
   ).data;
 
-/** Every partner company, for the pickers; jobs:read is enough (the Partners page needs content:read). */
-export type JobCompany = { id: string; name: string; recruits: boolean; isActive: boolean };
+/**
+ * Every partner company, for the pickers and the Companies page; jobs:read is
+ * enough (the Partners page needs content:read). Round 12: full rows.
+ */
+export type JobCompany = {
+  id: string;
+  name: string;
+  recruits: boolean;
+  isActive: boolean;
+  /** Optional unless it is shown on the homepage. */
+  logo?: string;
+  companyType?: Ref | null;
+  showOnHomepage?: boolean;
+  phone?: string;
+  email?: string;
+  address?: string;
+  /** How many postings name it. */
+  postings?: number;
+};
 export const listJobCompanies = async () =>
   (await axiosInstance.get<{ items: JobCompany[] }>("/jobs/companies")).data;
+
+export type JobCompanyInput = Omit<JobCompany, "id" | "companyType" | "postings"> & {
+  companyType: string | null;
+};
+
+/** A Partner, created or edited under jobs:write (server defaults: recruits on, homepage off). */
+export const saveJobCompany = async (id: string | undefined, body: JobCompanyInput) => {
+  const d = (
+    id
+      ? await axiosInstance.put(`/jobs/companies/${id}`, body)
+      : await axiosInstance.post("/jobs/companies", body)
+  ).data as Record<string, unknown>;
+  return (d?.company ?? d?.partner ?? d?.item ?? d) as JobCompany;
+};
+
+/** The logo upload under jobs:write, filed by the server in the partners' public folder. */
+export const uploadJobCompanyLogo = async (files: File[]) => {
+  const fd = new FormData();
+  files.forEach((f) => fd.append("files", f));
+  return (
+    await axiosInstance.post<{ files: StoredFile[] }>("/jobs/companies/logo", fd, multipart)
+  ).data;
+};
 
 /** Step-up gated; 409 while a posting or profile uses it (deactivate it instead). */
 export const deleteJobConfig = async (kind: JobListKind, id: string) => {
@@ -442,6 +482,19 @@ export const listRecruiters = async (status: RecruiterStatus, q?: string) =>
   list<Recruiter>(
     (await axiosInstance.get("/jobs/recruiters", { params: { status, q: q || undefined } })).data
   );
+
+/**
+ * The office adds a recruiter itself, approved at once: the customer with this
+ * phone, or a new contact without an account.
+ */
+export const addRecruiter = async (body: {
+  phone: string;
+  firstName: string;
+  lastName?: string;
+  email?: string;
+  companyId: string;
+  position: string;
+}) => (await axiosInstance.post("/jobs/recruiters", body)).data;
 
 /** A reason is required to refuse. */
 export const decideRecruiter = async (id: string, approve: boolean, reason?: string) =>
@@ -533,6 +586,9 @@ export interface CandidateSearch {
   employment?: "" | EmploymentStatus;
   /** "" (default): open to offers only; "false": the others; "all": both. */
   active?: "" | "false" | "all";
+  /** Round 12, the statistics' links: an application in that stage group. */
+  stage?: "" | "evaluation" | "negotiation" | "hired";
+  blacklisted?: "" | "true";
   forPosting?: string;
 }
 

@@ -40,7 +40,8 @@ import {
   Ticket,
   UserCog,
   Users,
-  Handshake
+  Handshake,
+  Wrench
 } from "lucide-react";
 import Head from "next/head";
 import Link from "next/link";
@@ -109,6 +110,20 @@ export const NAV: NavItem[] = [
       { href: "/duty-free/catalogue", key: "nav.dutyFree.catalogue" }
     ]
   },
+  // Equipment (round 13): rented, or sold and installed. The equipment and its
+  // categories are inventory; the customers' reports and the usage report are
+  // bookings work (orders:read).
+  {
+    href: "/equipment",
+    key: "nav.equipment",
+    icon: Wrench,
+    children: [
+      { href: "/equipment", key: "nav.equipment.items" },
+      { href: "/equipment/categories", key: "nav.equipment.categories" },
+      { href: "/equipment/issues", key: "nav.equipment.issues" },
+      { href: "/equipment/report", key: "nav.equipment.report" }
+    ]
+  },
   // E-Visa: the applications (bookings work; their queues are the page's
   // tabs), then its configuration. "/e-visa" itself is no page: the group
   // opens on the first child allowed.
@@ -130,6 +145,7 @@ export const NAV: NavItem[] = [
     icon: Briefcase,
     children: [
       { href: "/recruitment/postings", key: "nav.jobs.postings" },
+      { href: "/recruitment/companies", key: "nav.jobs.companies" },
       { href: "/recruitment/candidates", key: "nav.jobs.candidates" },
       { href: "/recruitment/recruiters", key: "nav.jobs.recruiters" },
       { href: "/recruitment/stats", key: "nav.jobs.stats" },
@@ -168,7 +184,16 @@ export const NAV: NavItem[] = [
     ]
   },
   { href: "/notifications", key: "nav.notifications", icon: Bell },
-  { href: "/settings", key: "nav.settings", icon: Settings },
+  {
+    href: "/settings",
+    key: "nav.settings",
+    icon: Settings,
+    children: [
+      { href: "/settings", key: "nav.settings.general" },
+      // The equipment and car rental contracts' texts (round 13).
+      { href: "/settings/contracts", key: "nav.settings.contracts" }
+    ]
+  },
   { href: "/users", key: "nav.users", icon: UserCog },
   { href: "/roles", key: "nav.roles", icon: KeyRound },
   { href: "/audit-log", key: "nav.auditLog", icon: FileText }

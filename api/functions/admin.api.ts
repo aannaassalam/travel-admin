@@ -104,6 +104,8 @@ export interface Dashboard {
     /** Recruitment: postings waiting for approval, and recruiter requests. */
     jobsToApprove?: number;
     recruitersToApprove?: number;
+    /** Equipment: customers' reports not yet resolved or rejected. */
+    equipmentIssuesOpen?: number;
   };
   inventory: {
     published: number;
@@ -161,6 +163,9 @@ export interface Supplier {
   usedBy?: { hotels: number; listings: number };
   /** §7: contracts, licences… Private: opened through getSupplierDocumentLink. */
   documents?: SupplierDocument[];
+  /** Round 12, optional: a Locations town and a pin. With both, it is a rides pick-up place (AGENCY). */
+  city?: string;
+  geo?: { lat: number; lng: number } | null;
 }
 
 export interface SupplierDocument {
@@ -175,7 +180,7 @@ export interface SupplierDocument {
 }
 
 export type SupplierInput = Partial<
-  Pick<Supplier, "name" | "phone" | "email" | "contactName" | "address" | "notes" | "isActive">
+  Pick<Supplier, "name" | "phone" | "email" | "contactName" | "address" | "notes" | "isActive" | "city" | "geo">
 >;
 
 export const listSuppliers = async (params: { q?: string; active?: boolean } = {}) =>
