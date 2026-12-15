@@ -900,6 +900,8 @@ export interface Office {
 
 export interface Settings {
   companyName: string;
+  /** RCCM, Id. Nat., N° Impôt…: one per line, at most 600 characters, printed on contracts and invoices. */
+  legalInfo?: string;
   supportEmail: string;
   supportPhone: string;
   defaultLocale: string;
@@ -1543,8 +1545,25 @@ export interface VehicleAccessory {
   vehicleCount?: number;
 }
 
-export type CatalogueKind = "types" | "specs" | "accessories";
-type CatalogueEntry = { types: VehicleType; specs: VehicleSpec; accessories: VehicleAccessory };
+/** A make and its models: what the vehicle form picks from (round 15). */
+export interface VehicleMake {
+  id: string;
+  name: string;
+  models: string[];
+  sortOrder: number;
+  isActive: boolean;
+  version: number;
+  /** Vehicles saved with this make (any case). */
+  vehicleCount?: number;
+}
+
+export type CatalogueKind = "types" | "specs" | "accessories" | "makes";
+type CatalogueEntry = {
+  types: VehicleType;
+  specs: VehicleSpec;
+  accessories: VehicleAccessory;
+  makes: VehicleMake;
+};
 
 // ponytail: one call of the server's largest page (100) holds the whole list; page it past that.
 export const listCatalogue = async <K extends CatalogueKind>(kind: K) =>
@@ -1564,13 +1583,18 @@ export const saveCatalogueEntry = async (
     : await axiosInstance.post(`/vehicle-sales/${kind}`, body)
   ).data;
 
-/** Refused while a vehicle uses it; the server's message says how many. */
+/** Refused while a vehicle uses it (a make excepted); the server's message says how many. */
 export const deleteCatalogueEntry = (kind: CatalogueKind, id: string) =>
   purge(`/vehicle-sales/${kind}/${id}`);
 
-/** Adds the starter types, specs and accessories that are missing; idempotent. */
+/** Adds the starter types, specs, accessories and makes that are missing; idempotent. */
 export const addStarterCatalogue = async () =>
-  (await axiosInstance.post("/vehicle-sales/catalogue/starter", {})).data;
+  (
+    await axiosInstance.post<{ added?: Partial<Record<CatalogueKind, number>> }>(
+      "/vehicle-sales/catalogue/starter",
+      {}
+    )
+  ).data;
 
 export interface Parking {
   id: string;

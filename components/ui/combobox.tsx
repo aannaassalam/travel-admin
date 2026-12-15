@@ -39,6 +39,7 @@ interface ComboboxProps {
   disabled?: boolean;
   isLoading?: boolean;
   type?: string;
+  "aria-label"?: string;
 }
 
 interface ReactElementWithChildren extends React.ReactElement {
@@ -95,7 +96,8 @@ export function Combobox({
   className,
   disabled,
   isLoading,
-  type
+  type,
+  "aria-label": ariaLabel
 }: ComboboxProps) {
   const { t } = useT();
   const [open, setOpen] = useState(false);
@@ -107,6 +109,7 @@ export function Combobox({
         <Button
           variant="outline"
           role="combobox"
+          aria-label={ariaLabel}
           className={cn("w-full justify-between", className)}
           disabled={disabled}
         >
@@ -141,7 +144,8 @@ export function Combobox({
               type === "service" ? "h-[200px]" : "h-auto max-h-[200px]"
             )}
           >
-            <CommandList>
+            {/* Scrolls itself, within the box: its own 300px overflowed the 200px one. */}
+            <CommandList className="max-h-[200px]">
               <CommandEmpty>{t("common.noOption")}</CommandEmpty>
               {isLoading && <CommandLoading>{t("common.loading")}</CommandLoading>}
               <CommandGroup>

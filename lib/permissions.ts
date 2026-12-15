@@ -103,6 +103,7 @@ export const ROUTE_PERMISSIONS: Record<string, Permission | null> = {
   "/equipment/[id]": "inventory:read",
   "/equipment/categories": "inventory:read",
   "/equipment/issues": "orders:read",
+  "/equipment/invoices": "orders:read",
   "/equipment/report": "orders:read",
   "/equipment/report/print": "orders:read",
   // A booking's contract and an invoice, as print pages.

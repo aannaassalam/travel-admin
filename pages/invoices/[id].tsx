@@ -1,13 +1,11 @@
 import { getInvoice } from "@/api/functions/equipment.api";
 import QueryError from "@/components/QueryError";
-import { paperMoney } from "@/components/equipment/shared";
-import { Button } from "@/components/ui/button";
+import { IssuerBlock, PrintToolbar, paperMoney } from "@/components/equipment/shared";
 import { BRAND } from "@/lib/brand";
 import { formatDate, formatDateTime } from "@/lib/functions/format.lib";
 import { numberLocale } from "@/lib/i18n/dictionaries";
 import { useT } from "@/lib/i18n/useT";
 import { useQuery } from "@tanstack/react-query";
-import { Printer } from "lucide-react";
 import Head from "next/head";
 import { useRouter } from "next/router";
 
@@ -30,14 +28,11 @@ export default function InvoicePrintPage() {
         <title>{`${title} · ${BRAND}`}</title>
       </Head>
       <style>{"@page { size: A4; margin: 14mm; } @media print { body { background: white; } }"}</style>
+      <PrintToolbar disabled={!inv} />
       <div className="mx-auto max-w-[210mm] p-8 print:max-w-none print:p-0">
-        <div className="mb-6 flex items-start justify-between gap-4 border-b pb-4">
+        <div className="mb-6 flex flex-wrap items-start justify-between gap-4 border-b pb-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
-              {inv?.agency?.name || BRAND.replace(/\s*Admin$/, "")}
-            </p>
-            {inv?.agency?.address ? <p className="text-xs text-zinc-500">{inv.agency.address}</p> : null}
-            <h1 className="mt-1 text-xl font-semibold" dir="auto">
+            <h1 className="text-xl font-semibold" dir="auto">
               {title}
             </h1>
             {inv ? (
@@ -50,10 +45,10 @@ export default function InvoicePrintPage() {
               </p>
             ) : null}
           </div>
-          <Button className="gap-2 print:hidden" onClick={() => window.print()} disabled={!inv}>
-            <Printer className="size-4" />
-            {t("jobs.report.print")}
-          </Button>
+          {/* An older API sends no issuer: the agency the invoice kept. */}
+          <IssuerBlock
+            issuer={inv?.issuer ?? { name: inv?.agency?.name || BRAND.replace(/\s*Admin$/, ""), address: inv?.agency?.address }}
+          />
         </div>
 
         {isError ? (

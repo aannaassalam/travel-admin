@@ -117,7 +117,8 @@ export default function EnquiriesPage() {
   // Received between these two days, both counted whole. Blank is no limit.
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
-  const [view, setView] = useState<"board" | "list">("board");
+  // The list first (the client, 2026-12-15); the board is one click away.
+  const [view, setView] = useState<"board" | "list">("list");
   const [selected, setSelected] = useState<Enquiry | null>(null);
   const [openLost, setOpenLost] = useState(false);
   const listView = isMobile || view === "list";

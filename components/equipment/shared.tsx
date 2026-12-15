@@ -4,15 +4,18 @@ import {
   type ContractStatus,
   type Equipment,
   type IssueStatus,
+  type Issuer,
   type RateUnit,
   type Ref
 } from "@/api/functions/equipment.api";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { formatFC, formatMoney } from "@/lib/functions/format.lib";
 import { lz } from "@/lib/functions/localized.lib";
 import type { TranslationKey } from "@/lib/i18n/messages";
 import { useT } from "@/lib/i18n/useT";
 import { useQuery } from "@tanstack/react-query";
+import { Printer } from "lucide-react";
 
 /** The words and small parts the Equipment screens share. */
 
@@ -113,3 +116,49 @@ export function IssueStatusBadge({ status }: { status: IssueStatus }) {
 /** An amount in its own currency, as printed on paper: francs stay francs, whatever the display currency. */
 export const paperMoney = (n: number | undefined, currency: string, locale: string) =>
   !currency || currency === "CDF" ? formatFC(n ?? 0, locale) : formatMoney(n, currency, locale);
+
+/**
+ * Top right of a printed contract or invoice: the orange mark (never the
+ * horizontal logo, whose text is white), the company in navy, its office and
+ * the legal lines from Settings.
+ */
+export function IssuerBlock({ issuer }: { issuer: Partial<Issuer> }) {
+  return (
+    <div className="ms-auto flex items-start gap-3 text-end">
+      <div className="text-xs leading-snug text-zinc-600">
+        {issuer.name ? <p className="text-sm font-semibold text-[#0a2540]">{issuer.name}</p> : null}
+        {issuer.address ? <p>{issuer.address}</p> : null}
+        {issuer.phone ? (
+          <p>
+            <bdi dir="ltr">{issuer.phone}</bdi>
+          </p>
+        ) : null}
+        {issuer.email ? <p>{issuer.email}</p> : null}
+        {issuer.legal?.length ? (
+          <div className="mt-1 text-[10px] text-zinc-500">
+            {issuer.legal.map((line, i) => (
+              <p key={i}>{line}</p>
+            ))}
+          </div>
+        ) : null}
+      </div>
+      {/* eslint-disable-next-line @next/next/no-img-element -- a fixed local file, printed as is */}
+      <img src="/img/logo-flexi-mark-paper.webp" alt="" width={360} height={385} className="h-14 w-auto shrink-0" />
+    </div>
+  );
+}
+
+/** Above a printable page, never on the paper: its Print button. */
+export function PrintToolbar({ disabled }: { disabled: boolean }) {
+  const { t } = useT();
+  return (
+    <div className="border-b bg-zinc-50 print:hidden">
+      <div className="mx-auto flex max-w-[210mm] justify-end px-8 py-3">
+        <Button className="gap-2" onClick={() => window.print()} disabled={disabled}>
+          <Printer className="size-4" />
+          {t("jobs.report.print")}
+        </Button>
+      </div>
+    </div>
+  );
+}

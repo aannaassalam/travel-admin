@@ -1070,6 +1070,12 @@ function ListingForm() {
             {v === "BUS" &&
               [
                 attrField("durationMinutes", t("inv.listing.attr.journeyTime"), "number"),
+                // The class customers filter by; the free-text vehicle class ("Climatisé") stays beside it.
+                attrSelect("cabin", t("inv.listing.attr.busClass"), [
+                  ["STANDARD", t("busClass.STANDARD")],
+                  ["BUSINESS", t("busClass.BUSINESS")],
+                  ["VIP", t("busClass.VIP")]
+                ]),
                 attrField("vehicleClass", t("inv.listing.attr.vehicleClass"))
               ]}
             {v === "CAR" &&

@@ -13,7 +13,7 @@ import { OptionSelect } from "@/components/Form/OptionSelect";
 import AdminLayout from "@/components/Layout/AdminLayout";
 import Pager, { usePaged } from "@/components/Pager";
 import QueryError from "@/components/QueryError";
-import { message } from "@/components/Transfers/transfers.lib";
+import { message, sameCity as same } from "@/components/Transfers/transfers.lib";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -41,24 +41,28 @@ import type { TranslationKey } from "@/lib/i18n/messages";
 import { useT } from "@/lib/i18n/useT";
 import { useCan } from "@/lib/permissions";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
+import { Pencil, Plus, Sparkles, Trash2, X } from "lucide-react";
 import { useRouter } from "next/router";
 import { useState } from "react";
 import { toast } from "sonner";
 
 /**
  * The lists every vehicle for sale is described with: types of vehicles,
- * specifications (gearbox, fuel, engine size…) and accessories. One tab each,
- * edited in a dialog. An empty catalogue offers the common list in one click.
+ * specifications (gearbox, fuel, engine size…), accessories, and the makes with
+ * their models. One tab each, edited in a dialog. An empty catalogue offers the
+ * common list in one click.
  */
 
-const KINDS: CatalogueKind[] = ["types", "specs", "accessories"];
+const KINDS: CatalogueKind[] = ["types", "specs", "accessories", "makes"];
 
 const TAB: Record<CatalogueKind, TranslationKey> = {
   types: "vs.cat.tab.types",
   specs: "vs.cat.tab.specs",
-  accessories: "vs.cat.tab.accessories"
+  accessories: "vs.cat.tab.accessories",
+  makes: "vs.cat.tab.makes"
 };
+
+const MAX_MODELS = 300;
 
 const VALUE_TYPE: Record<SpecValueType, TranslationKey> = {
   CHOICE: "vs.cat.valueType.CHOICE",
@@ -75,7 +79,7 @@ const slugify = (s = "") =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
 
-/** Any of the three, as far as this screen cares. */
+/** Any of the four, as far as this screen cares. A make's name is a plain string. */
 interface Entry {
   id: string;
   name: Localized;
@@ -90,6 +94,8 @@ interface Entry {
   choices?: VehicleSpec["choices"];
   filterable?: boolean;
   onCard?: boolean;
+  models?: string[];
+  version?: number;
 }
 
 export default function VehicleCataloguePage() {
@@ -105,7 +111,8 @@ export default function VehicleCataloguePage() {
           router.replace({ query: { tab: next } }, undefined, { shallow: true })
         }
       >
-        <TabsList>
+        {/* Four tabs are wider than a phone: they scroll sideways, not the page. */}
+        <TabsList className="max-w-full justify-start overflow-x-auto">
           {KINDS.map((k) => (
             <TabsTrigger key={k} value={k}>
               {t(TAB[k])}
@@ -141,8 +148,8 @@ function CatalogueTab({ kind }: { kind: CatalogueKind }) {
   const { mutate: starter, isPending: starting } = useMutation({
     mutationFn: addStarterCatalogue,
     meta: { showToast: false },
-    onSuccess: () => {
-      toast.success(t("vs.cat.starterDone"));
+    onSuccess: (r) => {
+      toast.success(t("vs.make.starterDone", { n: r?.added?.makes ?? 0 }));
       refresh();
     },
     onError: (e) => toast.error(message(e, t("inv.restaurant.saveFailed")))
@@ -231,7 +238,9 @@ function CatalogueTab({ kind }: { kind: CatalogueKind }) {
                           <DeleteButton
                             permission="inventory:delete"
                             what={t("vs.cat.deleteWhat", { name: lz(e.name) })}
-                            consequence={t("vs.cat.deleteConsequence")}
+                            consequence={t(
+                              kind === "makes" ? "vs.make.deleteConsequence" : "vs.cat.deleteConsequence"
+                            )}
                             onDelete={() => deleteCatalogueEntry(kind, e.id)}
                             onDeleted={refresh}
                           />
@@ -247,7 +256,9 @@ function CatalogueTab({ kind }: { kind: CatalogueKind }) {
       )}
       <Pager {...pager} />
 
-      {editing ? (
+      {editing && kind === "makes" ? (
+        <MakeDialog entry={editing.entry} onClose={() => setEditing(null)} onSaved={refresh} />
+      ) : editing ? (
         <EntryDialog
           kind={kind}
           entry={editing.entry}
@@ -269,6 +280,10 @@ function Details({ entry: e }: { entry: Entry }) {
     lz(e.group),
     e.filterable ? t("vs.cat.filterable") : "",
     e.onCard ? t("vs.cat.onCard") : "",
+    // A make: how many models, and the first few.
+    e.models
+      ? `${t("vs.make.modelCount", { n: e.models.length })}${e.models.length ? `: ${e.models.slice(0, 4).join(", ")}${e.models.length > 4 ? "…" : ""}` : ""}`
+      : "",
     e.vehicleCount !== undefined ? t("vs.cat.vehicleCount", { n: e.vehicleCount }) : ""
   ].filter(Boolean);
   return <>{bits.join(" · ") || "—"}</>;
@@ -470,6 +485,177 @@ function EntryDialog({
             disabled={isPending || !name.fr?.trim() || !finalKey || !choicesOk}
             onClick={() => save()}
           >
+            {isPending ? t("inv.restaurant.saving") : t("common.save")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/**
+ * A make and its models. Models are added one by one, or several at once by
+ * pasting lines; the same one twice (any case) is kept once.
+ */
+function MakeDialog({
+  entry,
+  onClose,
+  onSaved
+}: {
+  entry?: Entry;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const { t } = useT();
+  const [name, setName] = useState(entry ? lz(entry.name) : "");
+  const [models, setModels] = useState<string[]>(entry?.models ?? []);
+  const [draft, setDraft] = useState("");
+  const [sortOrder, setSortOrder] = useState(String(entry?.sortOrder ?? 0));
+  const [isActive, setIsActive] = useState(entry?.isActive ?? true);
+
+  const addModels = (text: string) => {
+    const next = [...models];
+    for (const line of text.split(/[\r\n\t]+/)) {
+      const m = line.trim().slice(0, 60);
+      if (m && next.length < MAX_MODELS && !next.some((x) => same(x, m))) next.push(m);
+    }
+    setModels(next);
+    setDraft("");
+  };
+
+  const { mutate: save, isPending } = useMutation({
+    mutationFn: () =>
+      saveCatalogueEntry("makes", entry?.id, {
+        name: name.trim(),
+        // A model typed but not yet added goes too.
+        models:
+          draft.trim() && models.length < MAX_MODELS && !models.some((x) => same(x, draft))
+            ? [...models, draft.trim()]
+            : models,
+        sortOrder: Number(sortOrder) || 0,
+        isActive,
+        ...(entry ? { version: entry.version } : {})
+      }),
+    meta: { showToast: false },
+    onSuccess: () => {
+      toast.success(entry ? t("vs.saved") : t("vs.cat.added"));
+      onSaved();
+      onClose();
+    },
+    onError: (e) => toast.error(message(e, t("inv.restaurant.saveFailed")))
+  });
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && !isPending && onClose()}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>
+            {entry ? t("vs.cat.editTitle", { name: lz(entry.name) }) : t("vs.cat.add.makes")}
+          </DialogTitle>
+          <DialogDescription>{t("vs.cat.intro.makes")}</DialogDescription>
+        </DialogHeader>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <Label className="text-xs" htmlFor="make-name">
+              {t("vs.vehicle.make")} *
+            </Label>
+            <Input
+              id="make-name"
+              value={name}
+              maxLength={60}
+              placeholder="Toyota"
+              onChange={(e) => setName(e.target.value)}
+            />
+          </div>
+          <div>
+            <Label className="text-xs" htmlFor="make-order">
+              {t("vs.cat.order")}
+            </Label>
+            <Input
+              id="make-order"
+              type="number"
+              step={1}
+              value={sortOrder}
+              onChange={(e) => setSortOrder(e.target.value)}
+            />
+          </div>
+
+          <div className="space-y-2 sm:col-span-2">
+            <Label className="text-xs" htmlFor="make-model">
+              {t("vs.make.models")} ({models.length})
+            </Label>
+            <div className="flex gap-2">
+              <Input
+                id="make-model"
+                value={draft}
+                maxLength={60}
+                disabled={models.length >= MAX_MODELS}
+                placeholder={t("vs.make.modelPlaceholder")}
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    addModels(draft);
+                  }
+                }}
+                onPaste={(e) => {
+                  const text = e.clipboardData.getData("text");
+                  // Several lines: each is a model. One line pastes as usual.
+                  if (/[\r\n\t]/.test(text.trim())) {
+                    e.preventDefault();
+                    addModels(text);
+                  }
+                }}
+              />
+              <Button
+                variant="secondary"
+                className="gap-2"
+                disabled={!draft.trim() || models.length >= MAX_MODELS}
+                onClick={() => addModels(draft)}
+              >
+                <Plus className="size-4" />
+                {t("vs.make.add")}
+              </Button>
+            </div>
+            {models.length >= MAX_MODELS ? (
+              <p className="text-xs text-amber-700 dark:text-amber-400">{t("vs.make.modelsMax")}</p>
+            ) : null}
+            {models.length ? (
+              <ul className="flex max-h-64 flex-wrap gap-1.5 overflow-y-auto rounded-md border p-2">
+                {models.map((m) => (
+                  <li key={m}>
+                    <Badge variant="secondary" className="gap-1 pe-0.5 text-sm font-normal">
+                      {m}
+                      <button
+                        type="button"
+                        className="rounded-sm p-0.5 hover:bg-background"
+                        aria-label={t("vs.make.remove", { name: m })}
+                        title={t("vs.make.remove", { name: m })}
+                        onClick={() => setModels((xs) => xs.filter((x) => x !== m))}
+                      >
+                        <X className="size-3.5" />
+                      </button>
+                    </Badge>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-muted-foreground">{t("vs.make.noModels")}</p>
+            )}
+          </div>
+
+          <label className="flex items-center gap-3 text-sm sm:col-span-2">
+            <Switch checked={isActive} onCheckedChange={setIsActive} />
+            {t("vs.make.activeSwitch")}
+          </label>
+        </div>
+
+        <DialogFooter>
+          <Button variant="ghost" disabled={isPending} onClick={onClose}>
+            {t("common.cancel")}
+          </Button>
+          <Button disabled={isPending || !name.trim()} onClick={() => save()}>
             {isPending ? t("inv.restaurant.saving") : t("common.save")}
           </Button>
         </DialogFooter>

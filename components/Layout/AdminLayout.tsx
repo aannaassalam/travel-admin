@@ -121,6 +121,7 @@ export const NAV: NavItem[] = [
       { href: "/equipment", key: "nav.equipment.items" },
       { href: "/equipment/categories", key: "nav.equipment.categories" },
       { href: "/equipment/issues", key: "nav.equipment.issues" },
+      { href: "/equipment/invoices", key: "nav.equipment.invoices" },
       { href: "/equipment/report", key: "nav.equipment.report" }
     ]
   },

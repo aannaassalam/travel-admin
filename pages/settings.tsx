@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { SITE_CURRENCIES_QUERY } from "@/lib/displayCurrency";
 import { formatDateTime, formatFC, formatMoney, fromBase } from "@/lib/functions/format.lib";
 import { toLocalized } from "@/lib/functions/localized.lib";
@@ -233,6 +234,22 @@ export default function SettingsPage() {
                   value={form.companyName ?? ""}
                   onChange={(e) => set("companyName", e.target.value)}
                 />
+              </div>
+              {/* Beside the name, down the right column on a wide screen. */}
+              <div className="sm:row-span-3">
+                <Label htmlFor="legal-info" className="text-xs">
+                  {t("sys.settings.legalInfo")}
+                </Label>
+                <Textarea
+                  id="legal-info"
+                  rows={5}
+                  maxLength={600}
+                  disabled={!canWrite}
+                  value={form.legalInfo ?? ""}
+                  placeholder={"RCCM : …\nId. Nat. : …\nN° Impôt : …"}
+                  onChange={(e) => set("legalInfo", e.target.value)}
+                />
+                <p className="mt-1 text-[11px] text-muted-foreground">{t("sys.settings.legalInfoHint")}</p>
               </div>
               <div>
                 <Label className="text-xs">{t("sys.settings.supportEmail")}</Label>

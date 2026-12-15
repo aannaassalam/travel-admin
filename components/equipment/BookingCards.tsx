@@ -612,7 +612,7 @@ function InvoicesCard({ order }: { order: OrderDetail }) {
 /** The rental's own dates as the picker shows them: wall-clock, stored without a zone (read as UTC). */
 const wall = (iso?: string) => (iso ? iso.slice(0, 16) : "");
 
-function CreateInvoiceDialog({
+export function CreateInvoiceDialog({
   order,
   rental,
   start,

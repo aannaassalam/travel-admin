@@ -21,7 +21,7 @@ import PromotionFields, {
 import VideoField from "@/components/Form/VideoField";
 import AdminLayout from "@/components/Layout/AdminLayout";
 import QueryError from "@/components/QueryError";
-import { message } from "@/components/Transfers/transfers.lib";
+import { message, sameCity as same } from "@/components/Transfers/transfers.lib";
 import {
   AvailabilityBadge,
   STATUS_DONE,
@@ -32,6 +32,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Combobox } from "@/components/ui/combobox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useLeaveGuard, useUnsaved } from "@/hooks/useUnsaved";
@@ -126,6 +127,11 @@ function VehicleForm() {
     queryFn: () => listCatalogue("accessories"),
     ...catalogue
   });
+  const { data: makeList } = useQuery({
+    queryKey: ["vs-catalogue", "makes"],
+    queryFn: () => listCatalogue("makes"),
+    ...catalogue
+  });
 
   // Opened once THIS visit has read the record (see the restaurant form).
   const [opened, setOpened] = useState(false);
@@ -191,6 +197,22 @@ function VehicleForm() {
   const byOrder = (a: { sortOrder: number }, b: { sortOrder: number }) => a.sortOrder - b.sortOrder;
   // Switched-off ones only where this vehicle already has them.
   const shownSpecs = (specList?.items ?? []).filter((s) => s.isActive || specs[s.id]).sort(byOrder);
+  // The active makes, and this vehicle's own even when switched off. A make or
+  // model saved off the list stays as an extra choice, so saving keeps it.
+  const make = makeList?.items.find((m) => same(m.name, form.make));
+  const offList = (x: string) => ({ value: x, label: makeList ? `${x} ${t("vs.make.offList")}` : x });
+  const makeOptions = [
+    ...(form.make && !make ? [offList(form.make)] : []),
+    ...(makeList?.items ?? [])
+      .filter((m) => m.isActive || m === make)
+      .map((m) => ({ value: m.name, label: m.name }))
+  ];
+  const model = make?.models.find((m) => same(m, form.model));
+  const modelOptions = [
+    ...(form.model && !model ? [offList(form.model)] : []),
+    ...(make?.models ?? []).map((m) => ({ value: m, label: m }))
+  ];
+  const noMakes = makeList && !makeList.items.some((m) => m.isActive);
   const groups = new Map<string, VehicleAccessory[]>();
   for (const a of (accessoryList?.items ?? [])
     .filter((x) => x.isActive || accessories.includes(x.id))
@@ -399,11 +421,37 @@ function VehicleForm() {
             </div>
             <div>
               <Label className="text-xs">{t("vs.vehicle.make")} *</Label>
-              <Input disabled={!canWrite} value={form.make} maxLength={60} placeholder="Toyota" onChange={(e) => set("make", e.target.value)} />
+              <Combobox
+                disabled={!canWrite}
+                aria-label={t("vs.vehicle.make")}
+                placeholder={t("vs.make.choose")}
+                value={make?.name ?? form.make}
+                options={makeOptions}
+                onChange={(v) => {
+                  if (same(v, form.make)) return;
+                  // The model goes, unless the new make has it too.
+                  const next = makeList?.items.find((m) => m.name === v);
+                  setForm((f) => ({ ...f, make: v, model: next?.models.find((m) => same(m, f.model)) ?? "" }));
+                  touch();
+                }}
+              />
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                {noMakes ? <span className="text-amber-700 dark:text-amber-400">{t("vs.make.none")} </span> : null}
+                <Link href="/vehicle-sales/catalogue?tab=makes" className="underline underline-offset-2">
+                  {t(noMakes ? "vs.make.addSome" : "vs.editList")}
+                </Link>
+              </p>
             </div>
             <div>
               <Label className="text-xs">{t("vs.vehicle.model")} *</Label>
-              <Input disabled={!canWrite} value={form.model} maxLength={60} placeholder="Land Cruiser" onChange={(e) => set("model", e.target.value)} />
+              <Combobox
+                disabled={!canWrite || !form.make}
+                aria-label={t("vs.vehicle.model")}
+                placeholder={t("vs.make.chooseModel")}
+                value={model ?? form.model}
+                options={modelOptions}
+                onChange={(v) => set("model", v)}
+              />
             </div>
             <div>
               <Label className="text-xs">{t("vs.vehicle.year")}</Label>

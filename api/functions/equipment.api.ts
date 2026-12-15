@@ -247,6 +247,15 @@ export interface Signature {
   adminEmail?: string;
 }
 
+/** Who issues a contract or an invoice: the company, its primary office, and Settings' legal lines (blank when not set). */
+export interface Issuer {
+  name: string;
+  address: string;
+  phone: string;
+  email: string;
+  legal: string[];
+}
+
 export interface Contract {
   id: string;
   kind: ContractKind;
@@ -262,6 +271,7 @@ export interface Contract {
   /** A signed contract whose booking was cancelled afterwards keeps this mark. */
   orderCancelledAt?: string;
   createdAt?: string;
+  issuer?: Issuer;
 }
 
 /** null until one is generated (automatic once the booking is paid). */
@@ -349,6 +359,9 @@ export interface Invoice {
   issuedBy?: string | { name?: string; email?: string };
   status: "ISSUED" | "VOID";
   voidReason?: string;
+  issuer?: Issuer;
+  /** In the list of all invoices: what the booking rents. */
+  vertical?: "EQUIPMENT" | "CAR";
 }
 
 /** A RENTAL: the period, inside the rental. A SALE: no period (the order's lines). */
@@ -357,6 +370,16 @@ export const createInvoice = async (orderId: string, period?: { from: string; to
 
 export const listOrderInvoices = async (orderId: string) =>
   many<Invoice>((await axiosInstance.get(`/orders/${orderId}/invoices`)).data, "invoices");
+
+/** Every invoice, newest first; `q`: its number, the booking reference or the client's name. */
+export const listInvoices = async (
+  params: { q?: string; status?: string; page?: number; limit?: number } = {}
+) =>
+  (
+    await axiosInstance.get<Pick<Paged<Invoice>, "items" | "total" | "page" | "pages">>("/invoices", {
+      params: query(params)
+    })
+  ).data;
 
 export const getInvoice = async (id: string) =>
   one<Invoice>((await axiosInstance.get(`/invoices/${id}`)).data, "invoice");

@@ -3,12 +3,11 @@ import { getContract, type Signature } from "@/api/functions/equipment.api";
 import { SignatureView } from "@/components/Form/SignaturePad";
 import QueryError from "@/components/QueryError";
 import { ContractText } from "@/components/equipment/BookingCards";
-import { Button } from "@/components/ui/button";
+import { IssuerBlock, PrintToolbar } from "@/components/equipment/shared";
 import { BRAND } from "@/lib/brand";
 import { formatDateTime } from "@/lib/functions/format.lib";
 import { useT } from "@/lib/i18n/useT";
 import { useQuery } from "@tanstack/react-query";
-import { Printer } from "lucide-react";
 import Head from "next/head";
 import { useRouter } from "next/router";
 
@@ -35,22 +34,18 @@ export default function ContractPrintPage() {
         <title>{`${title} · ${BRAND}`}</title>
       </Head>
       <style>{"@page { size: A4; margin: 14mm; } @media print { body { background: white; } }"}</style>
+      <PrintToolbar disabled={!contract} />
       <div className="mx-auto max-w-[210mm] p-8 print:max-w-none print:p-0">
-        <div className="mb-6 flex items-start justify-between gap-4 border-b pb-4">
+        <div className="mb-6 flex flex-wrap items-start justify-between gap-4 border-b pb-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
-              {BRAND.replace(/\s*Admin$/, "")}
-            </p>
-            <h1 className="mt-1 text-xl font-semibold">{title}</h1>
+            <h1 className="text-xl font-semibold">{title}</h1>
             {order ? <p className="text-sm text-zinc-600">{order.reference}</p> : null}
             {contract?.status === "VOID" ? (
               <p className="mt-1 text-sm font-semibold uppercase text-red-700">{t("eq.contract.status.VOID")}</p>
             ) : null}
           </div>
-          <Button className="gap-2 print:hidden" onClick={() => window.print()} disabled={!contract}>
-            <Printer className="size-4" />
-            {t("jobs.report.print")}
-          </Button>
+          {/* An older API sends no issuer: the brand alone. */}
+          <IssuerBlock issuer={contract?.issuer ?? { name: BRAND.replace(/\s*Admin$/, "") }} />
         </div>
         {isError ? (
           <QueryError error={error} onRetry={() => refetch()} />
