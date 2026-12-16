@@ -1933,7 +1933,7 @@ const messages: Partial<Record<TranslationKey, string>> = {
   "tr.partners.order": "Порядок",
   "tr.partners.orderHint": "Меньшие — первыми; партнёры с одинаковым номером сортируются по названию.",
   "tr.partners.logo": "Логотип *",
-  "tr.partners.logoHint": "Показывается той же высоты, что и остальные логотипы. Лучше всего смотрится PNG или WebP с прозрачным фоном.",
+  "tr.partners.logoHint": "Показывается той же высоты, что и остальные логотипы. Обрежьте его по краю логотипа, без пустых полей: из-за полей он выглядит крошечным. Лучше всего смотрится PNG или WebP с прозрачным фоном.",
   "tr.partners.save": "Сохранить партнёра",
   "tr.partners.colLogo": "Логотип",
   "tr.partners.colPartner": "Партнёр",

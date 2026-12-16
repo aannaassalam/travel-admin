@@ -1933,7 +1933,7 @@ const messages: Partial<Record<TranslationKey, string>> = {
   "tr.partners.order": "Orden",
   "tr.partners.orderHint": "El más bajo primero; los socios con el mismo número se ordenan por nombre.",
   "tr.partners.logo": "Logotipo *",
-  "tr.partners.logoHint": "Se muestra a la misma altura que los demás logotipos. Un PNG o WebP con fondo transparente es lo que mejor queda.",
+  "tr.partners.logoHint": "Se muestra a la misma altura que los demás logotipos. Recórtelo al ras del logotipo, sin margen vacío alrededor: los márgenes lo hacen diminuto. Un PNG o WebP con fondo transparente es lo que mejor queda.",
   "tr.partners.save": "Guardar socio",
   "tr.partners.colLogo": "Logotipo",
   "tr.partners.colPartner": "Socio",

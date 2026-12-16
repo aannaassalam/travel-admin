@@ -1933,7 +1933,7 @@ const messages: Partial<Record<TranslationKey, string>> = {
   "tr.partners.order": "排序",
   "tr.partners.orderHint": "数值小的在前；数值相同的按名称排序。",
   "tr.partners.logo": "标志 *",
-  "tr.partners.logoHint": "与其他标志以相同高度显示。透明背景的 PNG 或 WebP 效果最佳。",
+  "tr.partners.logoHint": "与其他标志以相同高度显示。请紧贴标志裁剪，四周不要留空白：留白会让标志显得很小。透明背景的 PNG 或 WebP 效果最佳。",
   "tr.partners.save": "保存合作伙伴",
   "tr.partners.colLogo": "标志",
   "tr.partners.colPartner": "合作伙伴",

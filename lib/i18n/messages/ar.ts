@@ -1933,7 +1933,7 @@ const messages: Partial<Record<TranslationKey, string>> = {
   "tr.partners.order": "الترتيب",
   "tr.partners.orderHint": "الأدنى أولا؛ ويرتب الشركاء ذوو الرقم نفسه حسب الاسم.",
   "tr.partners.logo": "الشعار *",
-  "tr.partners.logoHint": "يعرض بنفس ارتفاع الشعارات الأخرى. يفضل استخدام ملف PNG أو WebP بخلفية شفافة.",
+  "tr.partners.logoHint": "يعرض بنفس ارتفاع الشعارات الأخرى. قصّه على حدود الشعار دون هوامش فارغة حوله: الهوامش تجعله صغيرًا جدًا. يفضل استخدام ملف PNG أو WebP بخلفية شفافة.",
   "tr.partners.save": "حفظ الشريك",
   "tr.partners.colLogo": "الشعار",
   "tr.partners.colPartner": "الشريك",
